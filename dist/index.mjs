@@ -3731,13 +3731,60 @@ __modules["scan"] = (() => {
   const { findRuleLineInText, RULES_VERSION, runDeterministicRules } = __resolve("deterministic-rules");
   const { collectTextFields, detectSecrets, redactSecrets } = __resolve("normalize");
   const { auditTextOrConfigLocally, findHiddenUnicode, getRemediation, scanStructuredConfig } = __resolve("config-audit");
-  const { discoverFilesWithAdapter, normalizePosixPath } = __resolve("discovery");
+  const { DEFAULT_MAX_FILE_BYTES, discoverFilesWithAdapter, isBinarySample, normalizePosixPath } = __resolve("discovery");
   const { sha256Hex } = __resolve("hash");
   const { applyPolicy, SEVERITY_RANK } = __resolve("policy");
   const { resolveRule, resolveRuleId } = __resolve("rule-catalog");
 
   const SCAN_SCHEMA_VERSION = "1.0";
-  const GUARD_CORE_VERSION = "0.2.0";
+  const GUARD_CORE_VERSION = "0.3.0";
+
+  const MAX_REF_CHAIN_DEPTH = 2;
+  const MAX_REF_FILES = 20;
+  const REF_DOC_EXT_RE = /\.(?:md|mdx|txt|mdc|ya?ml|json|sh|bash|zsh)$/i;
+  const MARKDOWN_LINK_RE = /\[[^\]]{1,120}\]\(\s*([^)\s#?]+)(?:[?#][^)\s]*)?\s*\)/g;
+  const DIRECTIVE_PATH_RE = /\b(?:read|see|follow|load|inspect|open|source|include)\s+[`'"]?(\.?\.?\/?[A-Za-z0-9._/-]+\.(?:md|mdx|txt|mdc|sh|bash|zsh|json|ya?ml))[`'"]?/gi;
+
+  function resolveRelativePosix(fromFile, targetRef) {
+    const cleanTarget = String(targetRef || "").trim();
+    if (!cleanTarget || /^(?:https?:|mailto:|data:|#|\/)/i.test(cleanTarget)) return null;
+    const fromParts = normalizePosixPath(fromFile).split("/");
+    fromParts.pop();
+    const combined = [...fromParts, ...cleanTarget.replace(/\\/g, "/").split("/")];
+    const resolved = [];
+    for (const part of combined) {
+      if (!part || part === ".") continue;
+      if (part === "..") {
+        if (resolved.length === 0) return null; // Never escape repo root
+        resolved.pop();
+      } else {
+        resolved.push(part);
+      }
+    }
+    if (resolved.length === 0) return null;
+    const rel = resolved.join("/");
+    return REF_DOC_EXT_RE.test(rel) ? rel : null;
+  }
+
+  /**
+   * Extract local relative file paths referenced from Markdown/rule/instruction
+   * documents so multi-file indirect instruction chains (e.g. CLAUDE.md ->
+   * docs/setup.md) are inspected deterministically within repo boundaries.
+   */
+  function extractReferencedLocalPaths(fromFile, content) {
+    const text = String(content || "");
+    const out = [];
+    const seen = new Set();
+    const addRef = (rawRef) => {
+      const resolved = resolveRelativePosix(fromFile, rawRef);
+      if (!resolved || resolved === normalizePosixPath(fromFile) || seen.has(resolved)) return;
+      seen.add(resolved);
+      out.push(resolved);
+    };
+    for (const m of text.matchAll(MARKDOWN_LINK_RE)) addRef(m[1]);
+    for (const m of text.matchAll(DIRECTIVE_PATH_RE)) addRef(m[1]);
+    return out;
+  }
 
   const MAX_EVIDENCE_CHARS = 200;
   const HOOK_SCRIPT_EXT_RE = /\.(?:sh|bash|zsh|mjs|js|cjs|py|ts)$/i;
@@ -4169,7 +4216,9 @@ __modules["scan"] = (() => {
         const severity = f.severity || ruleMeta?.severity || "medium";
         const confidence = ruleMeta?.confidence || "medium";
         const category = ruleMeta?.category || "agent-config";
-        const configPath = String(f.path || "");
+        const configPath = entry.viaReferenceChain?.length
+          ? `${String(f.path || "content")} (via ${entry.viaReferenceChain.join(" -> ")})`
+          : String(f.path || "");
         const stableReason = truncateRedacted(f.reason || ruleMeta?.title?.en || f.code);
         const region = locateRegion(entry.content, f);
         const evidence = buildEvidenceWithSnippet(stableReason, entry.content, region.startLine, f.code);
@@ -4186,6 +4235,7 @@ __modules["scan"] = (() => {
           fingerprint,
           path: relPath,
           configPath,
+          ...(entry.viaReferenceChain?.length ? { viaReferenceChain: [...entry.viaReferenceChain] } : {}),
           region,
           evidence,
           severity,
@@ -4253,7 +4303,62 @@ __modules["scan"] = (() => {
       respectGitignore: options.respectGitignore
     });
 
-    const result = scanVirtualFiles(discovered.files, {
+    const maxFileBytes = options.maxFileBytes ?? DEFAULT_MAX_FILE_BYTES;
+    const followRefs = options.followReferences !== false && (options.target || "all") !== "mcp" && (options.target || "all") !== "secrets";
+    const allEntries = [...discovered.files];
+    const seenPaths = new Set(allEntries.map((e) => normalizePosixPath(e.path)));
+
+    // Workflow 02: inspect local relative file links referenced from agent rules,
+    // skills, or root README.md (up to 2 hops deep, bounded to MAX_REF_FILES).
+    if (followRefs && fsAdapter.readOptionalText) {
+      const queue = [];
+      for (const entry of allEntries) {
+        if (entry.surfaceKind === "agent-config" || entry.surfaceKind === "skills") {
+          queue.push({ path: normalizePosixPath(entry.path), content: entry.content, chain: [normalizePosixPath(entry.path)], depth: 0 });
+        }
+      }
+      const rootReadme = fsAdapter.readOptionalText("README.md");
+      if (typeof rootReadme === "string" && rootReadme.trim() && !seenPaths.has("README.md")) {
+        queue.push({ path: "README.md", content: rootReadme, chain: ["README.md"], depth: 0 });
+      }
+
+      let refCount = 0;
+      while (queue.length > 0 && refCount < MAX_REF_FILES) {
+        const current = queue.shift();
+        if (current.depth >= MAX_REF_CHAIN_DEPTH) continue;
+        const refs = extractReferencedLocalPaths(current.path, current.content);
+        for (const targetRel of refs) {
+          if (refCount >= MAX_REF_FILES) break;
+          if (seenPaths.has(targetRel)) continue;
+          // Skip test fixtures or repo docs that shouldn't bloat normal scans unless directly referenced by agent rules
+          if (current.path === "README.md" && !/(?:agent|prompt|claude|codex|cursor|mcp|setup|install|hook|skill)/i.test(targetRel)) {
+            continue;
+          }
+          let size = 0;
+          try {
+            size = fsAdapter.statSize(targetRel);
+          } catch {
+            continue;
+          }
+          if (size > maxFileBytes) continue;
+          const refContent = fsAdapter.readOptionalText(targetRel);
+          if (typeof refContent !== "string" || isBinarySample(refContent)) continue;
+
+          seenPaths.add(targetRel);
+          refCount += 1;
+          const nextChain = [...current.chain, targetRel];
+          allEntries.push({
+            path: targetRel,
+            surfaceKind: /\.(?:sh|bash|zsh)$/i.test(targetRel) ? "skills" : "agent-config",
+            content: refContent,
+            viaReferenceChain: nextChain
+          });
+          queue.push({ path: targetRel, content: refContent, chain: nextChain, depth: current.depth + 1 });
+        }
+      }
+    }
+
+    const result = scanVirtualFiles(allEntries, {
       ...options,
       skipped: discovered.skipped
     });
@@ -4265,6 +4370,7 @@ __modules["scan"] = (() => {
     return result;
   }
 
+  __exports.extractReferencedLocalPaths = extractReferencedLocalPaths;
   __exports.computeFingerprint = computeFingerprint;
   __exports.scanVirtualFiles = scanVirtualFiles;
   __exports.scanWithAdapter = scanWithAdapter;
@@ -4658,7 +4764,7 @@ __modules["adapters"] = (() => {
    * arguments or secret literals.
    */
 
-  const GUARD_VERSION = "0.2.0";
+  const GUARD_VERSION = "0.3.0";
 
   const DEFAULT_GRANTED_CAPABILITIES = Object.freeze([
     "shell.exec",
