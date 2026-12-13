@@ -52,7 +52,7 @@
     "scripts/scan-mcp.mjs": "d2874a8f092c4a7a9e411cdcf73ae8ab9cd923213ff2aff860daaf829bbefbe3",
     "scripts/scan-repo.mjs": "ca240d143a454fcb66a18b38b19f6b682064c994ea5d0507f8b103e632cf5d0d",
     "scripts/verify-report.mjs": "43627d0f186cb84de9f02629899bcfb3719837c4680e7aa24332de2c7fb270fd",
-    "SKILL.md": "8d63dd921dd4c974d351ab7b475a4415e7600603a282e9bb0e9eb5dde6b6a4c6",
+    "SKILL.md": "6252a37542cf6290c9ab10516655cd208538239bb8a121d0821f14dd022b7a31",
     "templates/security-checklist.md": "e96368cf380c7607e596c27ac2f0f817559c1039fd9ba5f10ff264d20276d29d",
     "templates/security-report.md": "ad5a81d82833b4a7d2422e73a4e4dd40f1b10f15d005977d3e148eaf11993f44"
   }

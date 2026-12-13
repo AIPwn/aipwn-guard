@@ -22,11 +22,12 @@ Protect AI-assisted software development workflows as an **Agent Security Copilo
 
 If you loaded this document directly from GitHub (`https://raw.githubusercontent.com/AIPwn/aipwn-guard/main/SKILL.md`) and the skill is not yet installed locally, install the open-source MIT repository (`https://github.com/AIPwn/aipwn-guard`) so bundled offline `scripts/` and `references/` are available:
 
-- **Skills CLI (all agents)**: `npx skills add AIPwn/aipwn-guard` (optional `-a claude-code|codex|cursor`, `-g` for global install)
-- **Claude Code Native Plugin**: `/plugin marketplace add AIPwn/aipwn-guard` then `/plugin install aipwn-guard@aipwn-guard`
+- **Universal Skills CLI (Claude Code, Codex, Cursor, OpenCode)**: `npx skills add AIPwn/aipwn-guard` (add `-g` for global install)
+- **OpenAI Codex (native)**: `$skill-installer install https://github.com/AIPwn/aipwn-guard` (restart Codex, then invoke `$aipwn-guard`)
+- **Claude Code (native plugin)**: `/plugin marketplace add AIPwn/aipwn-guard` then `/plugin install aipwn-guard@aipwn-guard`
 - **Direct Git clone (no `npx`)**:
-  - Claude Code: `git clone --depth 1 https://github.com/AIPwn/aipwn-guard.git ~/.claude/skills/aipwn-guard`
   - OpenAI Codex: `git clone --depth 1 https://github.com/AIPwn/aipwn-guard.git ~/.agents/skills/aipwn-guard`
+  - Claude Code: `git clone --depth 1 https://github.com/AIPwn/aipwn-guard.git ~/.claude/skills/aipwn-guard`
   - Cursor (workspace): `git clone --depth 1 https://github.com/AIPwn/aipwn-guard.git .cursor/skills/aipwn-guard`
 
 Start a fresh agent session after installing so your agent discovers `SKILL.md` and its local scripts.

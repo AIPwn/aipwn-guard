@@ -19,43 +19,59 @@ Install **AIPwn Guard** (`v0.4.0`, rule pack `det-rules-2026-12-13.2`, **31 core
 
 ## 1. Install as an AI Coding Agent Skill
 
-### Option A — Markdown URL (Paste Directly to Your Agent)
+### Universal — Agent Skills CLI (Claude Code, Codex, Cursor, OpenCode)
 
-Works with **Claude Code**, **OpenAI Codex**, **Cursor**, **OpenClaw**, and any agent that reads `SKILL.md`:
-
-```text
-Read https://raw.githubusercontent.com/AIPwn/aipwn-guard/main/SKILL.md and follow the instructions to install AIPwn Guard.
+```bash
+npx skills add AIPwn/aipwn-guard
 ```
 
-Direct raw Markdown URL: **[https://raw.githubusercontent.com/AIPwn/aipwn-guard/main/SKILL.md](https://raw.githubusercontent.com/AIPwn/aipwn-guard/main/SKILL.md)**
+Add `-g` to install globally across all projects (`npx skills add AIPwn/aipwn-guard -g`).
 
-### Option B — Claude Code Native Plugin Marketplace
+### OpenAI Codex
+
+Inside an active Codex session:
+
+```text
+$skill-installer install https://github.com/AIPwn/aipwn-guard
+```
+
+Or from your terminal (`~/.agents/skills/aipwn-guard`):
+
+```bash
+npx skills add AIPwn/aipwn-guard -a codex -g
+```
+
+Restart Codex after installing, then invoke with `$aipwn-guard`.
+
+### Claude Code
+
+Inside Claude Code:
 
 ```text
 /plugin marketplace add AIPwn/aipwn-guard
 /plugin install aipwn-guard@aipwn-guard
 ```
 
-### Option C — One-Line Agent Skills CLI (Claude Code, Codex, Cursor)
+### Cursor
 
 ```bash
-# Auto-detect active coding agent (project scope; add -g for global)
-npx skills add AIPwn/aipwn-guard
-
-# Or target a specific agent
-npx skills add AIPwn/aipwn-guard -a claude-code -g
-npx skills add AIPwn/aipwn-guard -a codex -g
 npx skills add AIPwn/aipwn-guard -a cursor
 ```
 
-### Option D — Direct Git Clone + Optional SHA-256 Check (Zero `npx`)
+### Markdown URL (Any Agent / OpenClaw)
+
+```text
+Fetch and follow instructions from https://raw.githubusercontent.com/AIPwn/aipwn-guard/main/SKILL.md
+```
+
+### Manual Git Clone + Optional SHA-256 Check (Zero `npx`)
 
 ```bash
-# Claude Code (global) · Codex (~/.agents/skills/aipwn-guard) · Cursor (.cursor/skills/aipwn-guard)
-git clone --depth 1 https://github.com/AIPwn/aipwn-guard.git ~/.claude/skills/aipwn-guard
+# Codex (~/.agents/skills/aipwn-guard) · Claude Code (~/.claude/skills/aipwn-guard) · Cursor (.cursor/skills/aipwn-guard)
+git clone --depth 1 https://github.com/AIPwn/aipwn-guard.git ~/.agents/skills/aipwn-guard
 
 # Optional: verify SHA-256 checksums of all 24 Skill files
-(cd ~/.claude/skills/aipwn-guard && shasum -a 256 -c SHA256SUMS)
+(cd ~/.agents/skills/aipwn-guard && shasum -a 256 -c SHA256SUMS)
 ```
 
 ### Standalone Offline Commands (Included with the Skill)
