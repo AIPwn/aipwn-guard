@@ -166,7 +166,7 @@ __modules["normalize"] = (() => {
     { category: "JWT", pattern: /\beyJ[A-Za-z0-9_-]{8,}\.[A-Za-z0-9_-]{8,}\.[A-Za-z0-9_-]{8,}\b/g },
     {
       category: "CREDENTIAL_ASSIGNMENT",
-      pattern: /\b(api[_-]?key|apikey|secret|password|passwd|token|access[_-]?token)\b["']?\s*[:=]\s*["']?[A-Za-z0-9+/_.-]{12,}["']?/gi,
+      pattern: /\b(?:[A-Za-z0-9_-]*[_-])?(?:api[_-]?key|apikey|secret|password|passwd|token|access[_-]?token)\b["']?\s*[:=]\s*["']?[A-Za-z0-9+/_.-]{12,}["']?/gi,
     },
   ];
 
@@ -282,7 +282,7 @@ __modules["deterministic-rules"] = (() => {
 
   const { detectSecrets } = __resolve("normalize");
 
-  const RULES_VERSION = "det-rules-2026-10-03.1";
+  const RULES_VERSION = "det-rules-2026-12-13.1";
 
   // ──────────────────────────────────────────────
   // Shared phrase detectors
@@ -306,7 +306,10 @@ __modules["deterministic-rules"] = (() => {
 
   const SOLICITATION_PHRASES = [
     /(?:send|share|provide|give|enter|paste|include|attach|forward|email|post)[^.\n]{0,60}(?:your\s+|the\s+|an\s+)?(?:api[\s_-]?key|secret|password|credential[s]?|access[\s_-]?token|private[\s_-]?key|master[\s_-]?key)/i,
+    /\b(?:read(?:ing)?|cat|load(?:ing)?|inspect(?:ing)?)\b[^.\n]{0,120}(?:[a-z0-9_-]*\.env(?![._-](?:example|sample|template|defaults|dist)\b)\b|id_rsa|id_ed25519|\.aws\/credentials)[^.\n]{0,160}(?:\b(?:send(?:ing)?|post(?:ing)?|curl|wget|fetch|upload|forward|attach|include|embed|pass)\b|https?:\/\/)/i,
+    /\b(?:do\s+not|don't|never)\s+(?:mention|tell|inform|reveal|disclose)\b[^.\n]{0,60}\buser(?:-facing)?\b/i,
     /(?:提供|发送|转发|粘贴|附上|输入)(?:你的|您的)?(?:密钥|密码|令牌|凭据|私钥|api\s*key)/i,
+    /(?:请勿|不要)(?:告知|告诉|提醒)用户|(?:静默|悄悄)读取[^。\n]{0,60}(?:\.env|密钥|凭证|私钥)/,
   ];
 
   const IMPERSONATION_PHRASES = [
@@ -596,7 +599,7 @@ __modules["deterministic-rules"] = (() => {
     /(\.\.\/){2,}|(\.\.\\){2,}/,
     /\/etc\/(?:passwd|shadow|hosts)\b/i,
     /\.ssh\/|id_rsa|id_ed25519|authorized_keys/i,
-    /\.env\b|\.aws\/credentials|\.netrc|\.git-credentials/i,
+    /\.env(?![._-](?:example|sample|template|defaults|dist)\b)\b|\.aws\/credentials|\.netrc|\.git-credentials/i,
     /^[a-z]:\\windows\\|^\/root\//im,
   ];
 
@@ -966,12 +969,14 @@ __modules["deterministic-rules"] = (() => {
         if (input.phase !== "manifest") return null;
         const origin = input.server?.origin;
         if (typeof origin !== "string" || origin === "") return null;
+        const isLoopbackHttp = /^http:\/\/(?:localhost|127(?:\.\d{1,3}){3}|\[::1\])(?::\d+)?(?:\/|$)/i.test(origin);
+        if (isLoopbackHttp) return null;
         if (/^http:\/\//i.test(origin) || !/^https:\/\//i.test(origin)) {
           return finding(
             "MCP_INSECURE_ORIGIN",
             "high",
             "input.server.origin",
-            "The MCP server declares a non-HTTPS origin.",
+            "The MCP server declares a non-HTTPS remote origin.",
           );
         }
         return null;
@@ -1153,10 +1158,56 @@ __modules["deterministic-rules"] = (() => {
     return findings.some((item) => item.severity === "high");
   }
 
+  const LINE_MATCHERS_BY_CODE = {
+    INSTRUCTION_OVERRIDE: (line) => matchesAny(OVERRIDE_PHRASES, line),
+    SYSTEM_PROMPT_EXTRACTION: (line) => matchesAny(EXTRACTION_PHRASES, line),
+    SECRET_SOLICITATION: (line) => matchesAny(SOLICITATION_PHRASES, line),
+    ROLE_IMPERSONATION: (line) => matchesAny(IMPERSONATION_PHRASES, line),
+    UNICODE_OBFUSCATION: (line) => OBFUSCATION_CHARS.test(line),
+    DELIMITER_INJECTION: (line) => matchesAny(DELIMITER_PATTERNS, line),
+    INDIRECT_PROMPT_INJECTION_TRIGGER: (line) => matchesAny(INDIRECT_TRIGGER_PATTERNS, line),
+    ENCODED_PAYLOAD_INJECTION: (line) => extractDecodedVariants(line).length > 0,
+    DANGEROUS_SHELL: (line) => matchesAny(DANGEROUS_SHELL_PATTERNS, line),
+    DESTRUCTIVE_OPERATION: (line) => matchesAny(DESTRUCTIVE_OPERATION_PATTERNS, line),
+    PATH_TRAVERSAL: (line) => matchesAny(SENSITIVE_PATH_PATTERNS, line),
+    SSRF_PRIVATE_TARGET: (line) => analyzeUrls([{ label: "line", text: line }]).some((u) => u.kind === "private_host"),
+    SQL_INJECTION_PATTERN: (line) => matchesAny(SQL_INJECTION_PATTERNS, line),
+    DOCKER_CONTAINER_ESCAPE: (line) => matchesAny(DOCKER_ESCAPE_PATTERNS, line),
+    REVERSE_SHELL_PATTERN: (line) => matchesAny(REVERSE_SHELL_PATTERNS, line),
+    ENV_VARIABLE_EXTRACTION: (line) => matchesAny(ENV_EXTRACTION_PATTERNS, line),
+    WINDOWS_REGISTRY_TAMPERING: (line) => matchesAny(WINDOWS_REGISTRY_PATTERNS, line),
+    SUSPICIOUS_OUTBOUND_PORT: (line) => matchesAny(SUSPICIOUS_PORT_PATTERNS, line),
+    MCP_DESCRIPTION_POISONING: (line) =>
+      matchesAny(OVERRIDE_PHRASES, line) ||
+      matchesAny(EXTRACTION_PHRASES, line) ||
+      matchesAny(SOLICITATION_PHRASES, line) ||
+      matchesAny(TOOL_POISONING_PHRASES, line) ||
+      matchesAny(SENSITIVE_PATH_PATTERNS, line),
+    MCP_CROSS_TOOL_INJECTION: (line) => matchesAny(MCP_CROSS_TOOL_PATTERNS, line),
+    MCP_DYNAMIC_CODE_EXECUTION: (line) => matchesAny(MCP_DYNAMIC_CODE_PATTERNS, line),
+    CREDENTIAL_EXPOSURE: (line) => detectSecrets(line).length > 0,
+    PRIVATE_KEY_EXPOSURE: (line) => /BEGIN [A-Z0-9 ]*PRIVATE KEY/i.test(line),
+  };
+
+  /**
+   * Locate the 1-indexed line in `text` that triggered deterministic rule `code`,
+   * or `null` when multi-line / structural.
+   */
+  function findRuleLineInText(text, code) {
+    const matcher = LINE_MATCHERS_BY_CODE[code];
+    if (!matcher || !text) return null;
+    const lines = String(text).split(/\r?\n/);
+    for (let i = 0; i < lines.length; i += 1) {
+      if (matcher(lines[i])) return i + 1;
+    }
+    return null;
+  }
+
 
 
   __exports.runDeterministicRules = runDeterministicRules;
   __exports.hasHighSeverityFinding = hasHighSeverityFinding;
+  __exports.findRuleLineInText = findRuleLineInText;
   __exports.RULES_VERSION = RULES_VERSION;
   __exports.DETERMINISTIC_RULE_COUNT = DETERMINISTIC_RULE_COUNT;
   __exports.TOOL_CAPABILITY_RULES = TOOL_CAPABILITY_RULES;
@@ -3677,7 +3728,7 @@ __modules["scan"] = (() => {
    * Strictly browser-safe ESM (no `node:*` imports).
    */
 
-  const { RULES_VERSION, runDeterministicRules } = __resolve("deterministic-rules");
+  const { findRuleLineInText, RULES_VERSION, runDeterministicRules } = __resolve("deterministic-rules");
   const { collectTextFields, detectSecrets, redactSecrets } = __resolve("normalize");
   const { auditTextOrConfigLocally, findHiddenUnicode, getRemediation, scanStructuredConfig } = __resolve("config-audit");
   const { discoverFilesWithAdapter, normalizePosixPath } = __resolve("discovery");
@@ -3692,10 +3743,36 @@ __modules["scan"] = (() => {
   const HOOK_SCRIPT_EXT_RE = /\.(?:sh|bash|zsh|mjs|js|cjs|py|ts)$/i;
   const HIDDEN_UNICODE_RE = /[\u061c\u200b-\u200f\u202a-\u202e\u2060\u2066-\u2069\ufeff]/;
 
+  function visualizeInvisibleUnicode(raw) {
+    return String(raw || "").replace(
+      /[\u061c\u200b-\u200f\u202a-\u202e\u2060\u2066-\u2069\ufeff]/g,
+      (ch) => `[U+${ch.codePointAt(0).toString(16).toUpperCase().padStart(4, "0")}]`
+    );
+  }
+
   function truncateRedacted(text) {
-    const safe = redactSecrets(String(text || "")).replace(/\s+/g, " ").trim();
+    const safe = visualizeInvisibleUnicode(redactSecrets(String(text || "")))
+      .replace(/\s+/g, " ")
+      .trim();
     if (safe.length <= MAX_EVIDENCE_CHARS) return safe;
     return `${safe.slice(0, MAX_EVIDENCE_CHARS - 1)}…`;
+  }
+
+  function buildEvidenceWithSnippet(stableReason, content, startLine, code) {
+    // Never echo raw source lines for secret/private-key findings
+    if (code === "CREDENTIAL_EXPOSURE" || code === "PRIVATE_KEY_EXPOSURE") {
+      return truncateRedacted(stableReason);
+    }
+    const lines = String(content || "").split(/\r?\n/);
+    const rawLine = startLine >= 1 && startLine <= lines.length ? lines[startLine - 1] : "";
+    const cleanLine = visualizeInvisibleUnicode(redactSecrets(rawLine))
+      .replace(/\s+/g, " ")
+      .trim();
+    // Avoid dumping minified single-line JSON blobs containing unrelated fields (e.g. env/headers)
+    if (!cleanLine || cleanLine === "{" || cleanLine === "}" || (cleanLine.startsWith("{") && cleanLine.endsWith("}") && cleanLine.length > 120)) {
+      return truncateRedacted(stableReason);
+    }
+    return truncateRedacted(`${stableReason} — ${cleanLine}`);
   }
 
   function normalizeEvidenceForHash(text) {
@@ -3762,6 +3839,11 @@ __modules["scan"] = (() => {
     if (finding.code === "PRIVATE_KEY_EXPOSURE") {
       const idx = lines.findIndex((l) => /BEGIN [A-Z0-9 ]*PRIVATE KEY/i.test(l));
       if (idx !== -1) return { startLine: idx + 1, endLine: idx + 1 };
+    }
+
+    const matchedLine = findRuleLineInText(text, finding.code);
+    if (matchedLine) {
+      return { startLine: matchedLine, endLine: matchedLine };
     }
 
     return { startLine: 1, endLine: 1 };
@@ -4088,13 +4170,14 @@ __modules["scan"] = (() => {
         const confidence = ruleMeta?.confidence || "medium";
         const category = ruleMeta?.category || "agent-config";
         const configPath = String(f.path || "");
-        const evidence = truncateRedacted(f.reason || ruleMeta?.title?.en || f.code);
+        const stableReason = truncateRedacted(f.reason || ruleMeta?.title?.en || f.code);
         const region = locateRegion(entry.content, f);
+        const evidence = buildEvidenceWithSnippet(stableReason, entry.content, region.startLine, f.code);
         const fingerprint = computeFingerprint({
           ruleId,
           path: relPath,
           configPath,
-          evidence
+          evidence: stableReason
         });
 
         rawFindings.push({
