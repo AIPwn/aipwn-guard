@@ -24,10 +24,10 @@ Install **AIPwn Guard** (`v0.4.0`, rule pack `det-rules-2026-12-13.2`, **31 core
 Works with **Claude Code**, **OpenAI Codex**, **Cursor**, **OpenClaw**, and any agent that reads `SKILL.md`:
 
 ```text
-Read https://aipwn.org/skill.md and follow the instructions to install AIPwn Guard.
+Read https://raw.githubusercontent.com/AIPwn/aipwn-guard/main/SKILL.md and follow the instructions to install AIPwn Guard.
 ```
 
-Direct raw Markdown URL: **[https://aipwn.org/skill.md](https://aipwn.org/skill.md)**
+Direct raw Markdown URL: **[https://raw.githubusercontent.com/AIPwn/aipwn-guard/main/SKILL.md](https://raw.githubusercontent.com/AIPwn/aipwn-guard/main/SKILL.md)**
 
 ### Option B — Claude Code Native Plugin Marketplace
 

@@ -20,7 +20,7 @@ Protect AI-assisted software development workflows as an **Agent Security Copilo
 
 ## Installing This Skill
 
-If you loaded this document from `https://aipwn.org/skill.md` and the skill is not yet installed locally, install the open-source MIT repository (`https://github.com/AIPwn/aipwn-guard`) so bundled offline `scripts/` and `references/` are available:
+If you loaded this document directly from GitHub (`https://raw.githubusercontent.com/AIPwn/aipwn-guard/main/SKILL.md`) and the skill is not yet installed locally, install the open-source MIT repository (`https://github.com/AIPwn/aipwn-guard`) so bundled offline `scripts/` and `references/` are available:
 
 - **Skills CLI (all agents)**: `npx skills add AIPwn/aipwn-guard` (optional `-a claude-code|codex|cursor`, `-g` for global install)
 - **Claude Code Native Plugin**: `/plugin marketplace add AIPwn/aipwn-guard` then `/plugin install aipwn-guard@aipwn-guard`
