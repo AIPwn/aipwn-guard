@@ -1,0 +1,24 @@
+{
+  "name": "aipwn-guard",
+  "version": "0.4.0",
+  "description": "Offline AI Agent Security Skill (MIT): 31 core detection rules + 3 IDE config checks (34 total), 2-hop multi-file reference-chain audits, local agent environment auditor, Unicode X-Ray, and remediation verification.",
+  "author": {
+    "name": "AIPwn",
+    "email": "hello@aipwn.org",
+    "url": "https://aipwn.org"
+  },
+  "homepage": "https://aipwn.org/guard",
+  "repository": "https://github.com/AIPwn/aipwn-guard",
+  "license": "MIT",
+  "keywords": [
+    "security",
+    "ai-agent",
+    "mcp",
+    "prompt-injection",
+    "coding-agent",
+    "static-analysis"
+  ],
+  "skills": [
+    "./"
+  ]
+}

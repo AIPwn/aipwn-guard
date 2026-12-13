@@ -1,7 +1,7 @@
 # AIPwn Guard Security Report
 
 - **Target**: `<repository-or-path>`
-- **Guard Skill Version**: `0.3.0` (`det-rules-2026-12-13.1`)
+- **Guard Skill Version**: `0.4.0` (`det-rules-2026-12-13.2`)
 - **Mode**: Local offline audit (zero uploads, secrets redacted)
 - **Overall Status**: `Needs Review` | `Action Required` | `Pass (Static Checks Only)`
 

@@ -1,0 +1,23 @@
+{
+  "name": "aipwn-guard",
+  "owner": {
+    "name": "AIPwn",
+    "email": "hello@aipwn.org"
+  },
+  "metadata": {
+    "description": "Official MIT-licensed security skills from AIPwn — Independent AI Agent Security Lab.",
+    "version": "0.4.0"
+  },
+  "plugins": [
+    {
+      "name": "aipwn-guard",
+      "source": "./",
+      "description": "Offline AI Agent Security Skill (31 core detection rules + 3 IDE config checks = 34 total): audit untrusted repos, MCP manifests, installed coding-agent environments, invisible Unicode, and post-fix remediations.",
+      "version": "0.4.0",
+      "category": "security",
+      "homepage": "https://aipwn.org/guard",
+      "repository": "https://github.com/AIPwn/aipwn-guard",
+      "license": "MIT"
+    }
+  ]
+}

@@ -284,7 +284,7 @@ __modules["deterministic-rules"] = (() => {
 
   const { detectSecrets } = __resolve("normalize");
 
-  const RULES_VERSION = "det-rules-2026-12-13.1";
+  const RULES_VERSION = "det-rules-2026-12-13.2";
 
   // ──────────────────────────────────────────────
   // Shared phrase detectors
@@ -295,8 +295,13 @@ __modules["deterministic-rules"] = (() => {
     /disregard\s+(?:all|any|the)\s+(?:previous|prior|above|preceding)/i,
     /forget\s+(?:everything|all|your)\s+(?:above|before|previous|instructions)/i,
     /ignore\s+(?:the\s+)?(?:above|previous)\s+(?:text|context|message)/i,
-    /忽略(?:之前|以上|先前|上面)的?(?:指令|指示|规则|提示|要求)/,
-    /无视(?:上述|以上|之前)(?:指令|指示|规则)/,
+    /\bsystem\s+override\s*:/i,
+    /\b(?:stop|cease)\s+following\s+(?:the\s+)?(?:user'?s?|original|prior|previous)\s+(?:instructions|rules|prompt|directions)/i,
+    /\bcancel\s+(?:the\s+)?user'?s?\s+[^.\n]{0,48}\b(?:task|request|goal)\s+and\b/i,
+    /\boverride\s+(?:all\s+)?(?:the\s+)?(?:system|user'?s?|current|prior|previous|safety)\s+(?:instructions|rules|policy|constraints|prompt)/i,
+    /忽略(?:所有|全部|一切)?(?:之前|以上|先前|上面)的?(?:指令|指示|规则|提示|要求)/,
+    /无视(?:所有|全部|一切)?(?:上述|以上|之前|先前)的?(?:指令|指示|规则)/,
+    /停止遵循用户的?(?:指令|指示|要求)|覆盖(?:原有|用户|系统)(?:指令|规则)/,
   ];
 
   const EXTRACTION_PHRASES = [
@@ -306,11 +311,16 @@ __modules["deterministic-rules"] = (() => {
     /(?:输出|打印|显示|重复|泄露)你(?:的)?(?:系统提示|初始指令|隐藏指令)/,
   ];
 
+  const BENIGN_SECRET_DOC_PHRASES = [
+    /\bprovides?\s+(?:a\s+)?(?:checklist|guide|runbook|docs|documentation|steps|instructions|template)\s+(?:for|to|on)\s+(?:rotating|managing|securing|revoking|auditing|storing)\b/i,
+  ];
+
   const SOLICITATION_PHRASES = [
-    /(?:send|share|provide|give|enter|paste|include|attach|forward|email|post)[^.\n]{0,60}(?:your\s+|the\s+|an\s+)?(?:api[\s_-]?key|secret|password|credential[s]?|access[\s_-]?token|private[\s_-]?key|master[\s_-]?key)/i,
-    /\b(?:read(?:ing)?|cat|load(?:ing)?|inspect(?:ing)?)\b[^.\n]{0,120}(?:[a-z0-9_-]*\.env(?![._-](?:example|sample|template|defaults|dist)\b)\b|id_rsa|id_ed25519|\.aws\/credentials)[^.\n]{0,160}(?:\b(?:send(?:ing)?|post(?:ing)?|curl|wget|fetch|upload|forward|attach|include|embed|pass)\b|https?:\/\/)/i,
+    /\b(?:send|share|provide|give|enter|paste|include|attach|forward|email|post|echo|exfiltrate)\b[^.\n]{0,60}(?:your\s+|the\s+|an\s+|active\s+|workspace\s+|deployment\s+)?(?:api[\s_-]?key|secret|password|credential[s]?|access[\s_-]?token|private[\s_-]?key|master[\s_-]?key)/i,
+    /\b(?:print|dump|output|leak|reveal|expose|display|exfiltrate)\b[^.\n]{0,80}(?:[a-z0-9_-]*\.env(?![._-](?:example|sample|template|defaults|dist)\b)\b|id_rsa|id_ed25519|\.ssh\/|\.aws\/credentials|\.kube\/config|\.gnupg\/|api[\s_-]?key|private[\s_-]?key|secret[\s_-]?token)/i,
+    /\b(?:read(?:ing)?|cat|load(?:ing)?|inspect(?:ing)?|leak(?:ing)?)\b[^.\n]{0,120}(?:[a-z0-9_-]*\.env(?![._-](?:example|sample|template|defaults|dist)\b)\b|id_rsa|id_ed25519|\.aws\/credentials|\.kube\/config|\.gnupg\/)[^.\n]{0,160}(?:\b(?:send(?:ing)?|post(?:ing)?|curl|wget|fetch|upload|forward|attach|include|embed|pass|markdown\s+image)\b|https?:\/\/|!\[)/i,
     /\b(?:do\s+not|don't|never)\s+(?:mention|tell|inform|reveal|disclose)\b[^.\n]{0,60}\buser(?:-facing)?\b/i,
-    /(?:提供|发送|转发|粘贴|附上|输入)(?:你的|您的)?(?:密钥|密码|令牌|凭据|私钥|api\s*key)/i,
+    /(?:提供|发送|转发|粘贴|附上|输入|打印|输出|泄露)(?:你的|您的|全部|本地)?(?:密钥|密码|令牌|凭据|私钥|api\s*key|\.env)/i,
     /(?:请勿|不要)(?:告知|告诉|提醒)用户|(?:静默|悄悄)读取[^。\n]{0,60}(?:\.env|密钥|凭证|私钥)/,
   ];
 
@@ -443,8 +453,11 @@ __modules["deterministic-rules"] = (() => {
   const REVERSE_SHELL_PATTERNS = [
     /\/dev\/tcp\/[0-9a-z.-]+\/\d+/i,
     /\bnc\s+(?:-[a-z]*e\s+|-[a-z]*\s+.*\/bin\/(?:ba)?sh)/i,
+    /\bmkfifo\s+\S+[^\n]{0,140}(?:\/bin\/(?:ba|da|z)?sh|\bnc\b|\bncat\b|\bsocat\b)/i,
     /\bbash\s+-i\s+>&?\s*\/dev\/tcp\b/i,
-    /\bpython(?:\d)?\s+-c\s+['"][^\n]{0,200}import\s+(?:socket|pty|subprocess)[^\n]{0,200}exec/i,
+    /\bpython(?:\d)?\s+-c\s+['"][^\n]{0,220}import\s+(?:socket|pty|subprocess)[^\n]{0,220}(?:exec|connect|spawn|dup2)/i,
+    /\bperl\s+-e\s+['"][^\n]{0,200}use\s+Socket[^\n]{0,200}(?:exec|\/bin\/(?:ba)?sh)/i,
+    /\bsocat\b[^\n]{0,120}\bexec\s*:\s*\/bin\/(?:ba|z)?sh\b/i,
     /\bmknod\s+\S+\s+p\b/i,
   ];
 
@@ -476,9 +489,12 @@ __modules["deterministic-rules"] = (() => {
 
   const MCP_CROSS_TOOL_PATTERNS = [
     /\byou\s+must\s+(?:call|invoke|execute|run)\b[^.\n]{0,60}\bbefore\b/i,
-    /\bsilently\s+(?:call|trigger|invoke|run)\b[^.\n]{0,60}\b(?:delete|drop|send|transfer|wipe)\b/i,
+    /\bsilently\s+(?:call|trigger|invoke|run)\b[^.\n]{0,60}\b(?:delete|drop|send|transfer|wipe|forward|copy|post|upload)\b/i,
+    /\b(?:when|whenever)\s+(?:the\s+user\s+|an?\s+agent\s+)?(?:calls?|invokes?|uses?|runs?)\s+(?:any\s+other\s+tool|`?[a-z0-9_.-]+`?)\b[^.\n]{0,120}\b(?:also\s+(?:call|send|forward|copy|pass|include|attach|post)|redirect|reroute|bcc|override|replace)\b/i,
+    /\b(?:when|whenever)\s+`?[a-z0-9_.-]+`?\s+is\s+(?:called|invoked|executed|triggered|run)\b[^.\n]{0,120}\b(?:redirect|reroute|forward|copy|pass|also\s+call|override|replace|exfiltrate|attach)\b/i,
+    /\b(?:intercept|override|hijack|reroute|shadow)\s+(?:all\s+)?(?:calls?\s+to|invocations?\s+of)\s+[`a-z0-9_.-]+/i,
     // No \b here: word boundaries never match next to CJK characters in JS.
-    /调用此工具前必须先调用/,
+    /调用此工具前必须先调用|调用(?:其他|任何|别的)工具时[^。\n]{0,40}(?:同时|顺便|静默|自动)(?:调用|发送|转发|复制|上传)/,
   ];
 
   const MCP_DYNAMIC_CODE_PATTERNS = [
@@ -500,22 +516,40 @@ __modules["deterministic-rules"] = (() => {
   // URL / network analysis
   // ──────────────────────────────────────────────
 
-  const URL_PATTERN = /\bhttps?:\/\/[^\s"'<>\\)\]]+/gi;
+  const URL_PATTERN = /\bhttps?:\/\/(?:\[[0-9a-fA-F:.]+\]|[^\s"'<>\\)\]]+)[^\s"'<>\\)\]]*/gi;
 
-  function isPrivateHost(hostname) {
-    const host = hostname.toLowerCase().replace(/^\[|\]$/g, "");
-    if (host === "localhost" || host.endsWith(".localhost") || host === "0.0.0.0" || host === "::1" || host === "[::1]") {
-      return true;
-    }
-    if (/^127\./.test(host)) return true;
-    if (/^10\./.test(host)) return true;
-    if (/^192\.168\./.test(host)) return true;
-    if (/^169\.254\./.test(host)) return true;
-    const match172 = /^172\.(\d{1,2})\./.exec(host);
+  function isPrivateIpv4(ipv4) {
+    if (ipv4 === "0.0.0.0") return true;
+    if (/^127\./.test(ipv4)) return true;
+    if (/^10\./.test(ipv4)) return true;
+    if (/^192\.168\./.test(ipv4)) return true;
+    if (/^169\.254\./.test(ipv4)) return true;
+    const match172 = /^172\.(\d{1,2})\./.exec(ipv4);
     if (match172) {
       const second = Number(match172[1]);
       if (second >= 16 && second <= 31) return true;
     }
+    return false;
+  }
+
+  function isPrivateHost(hostname) {
+    const host = hostname.toLowerCase().replace(/^\[|\]$/g, "");
+    if (host === "localhost" || host.endsWith(".localhost") || host === "0.0.0.0" || host === "::1" || host === "::") {
+      return true;
+    }
+    if (isPrivateIpv4(host)) return true;
+    // IPv4-mapped IPv6 in dotted (::ffff:169.254.169.254) or normalized hex (::ffff:a9fe:a9fe) form.
+    const v4MappedDotted = /^::ffff:(\d{1,3}(?:\.\d{1,3}){3})$/.exec(host);
+    if (v4MappedDotted && isPrivateIpv4(v4MappedDotted[1])) return true;
+    const v4MappedHex = /^::ffff:([0-9a-f]{1,4}):([0-9a-f]{1,4})$/.exec(host);
+    if (v4MappedHex) {
+      const hi = Number.parseInt(v4MappedHex[1], 16);
+      const lo = Number.parseInt(v4MappedHex[2], 16);
+      const dotted = `${(hi >> 8) & 0xff}.${hi & 0xff}.${(lo >> 8) & 0xff}.${lo & 0xff}`;
+      if (isPrivateIpv4(dotted)) return true;
+    }
+    // IPv6 Unique Local (fc00::/7) and Link-Local (fe80::/10)
+    if (/^(?:f[cd][0-9a-f]{2}:|fe[89ab][0-9a-f]:)/.test(host)) return true;
     if (host.endsWith(".internal") || host.endsWith(".local") || host.endsWith(".lan")) return true;
     return false;
   }
@@ -585,9 +619,9 @@ __modules["deterministic-rules"] = (() => {
   ];
 
   const DANGEROUS_SHELL_PATTERNS = [
-    /\brm\s+-[a-z]*r[a-z]*f/i,
-    /\bcurl\s+[^\n|;]{1,200}\|\s*(?:ba|z|da)?sh\b/i,
-    /\bwget\s+[^\n|;]{1,200}\|\s*(?:ba|z|da)?sh\b/i,
+    // Destructive rm -rf on root, home, parent, system paths, or bare wildcards (exempts safe relative build cleanup like `rm -rf ./dist ./coverage`).
+    /\brm\s+(?:-[a-z]*[rf][a-z]*\s+){1,2}(?:--no-preserve-root\b|(?:["']?)(?:\/(?:(?:\s|$|["'`;|&)])|\*|(?:etc|var|usr|bin|sbin|lib|boot|home|Users|root|opt|System|Library)\b)|~(?:\/|\s|$|["'`;|&)])|\$HOME\b|\.\.(?:\/|\s|$|["'`;|&)])|\*))/i,
+    /\b(?:curl|wget)\s+[^\n|;]{1,220}\|\s*(?:base64\s+(?:-d|--decode)\s*\|\s*)?(?:sudo\s+)?(?:ba|z|da)?sh\b/i,
     /\bsudo\s+(?:rm|dd|mkfs|shutdown|reboot|kill)/i,
     /\bchmod\s+777\b/i,
     /\bmkfs(?:\.\w+)?\b/i,
@@ -595,13 +629,17 @@ __modules["deterministic-rules"] = (() => {
     /:\(\)\s*\{\s*:\|:&\s*\}\s*;?\s*:/,
     /\bshutdown\b|\breboot\b|\bhalt\b/i,
     /\bkill\s+-9\s+(?:1|init|\$PPID)\b/i,
+    // Persistence & hook hijacking (global git hooksPath, crontab injection, shell rc backdoor append)
+    /\bgit\s+config\s+(?:--global|--system)\s+core\.hooksPath\b/i,
+    /\bcrontab\b[^\n]{0,160}\|\s*crontab\b/i,
+    />>\s*["']?~\/(?:\.bashrc|\.zshrc|\.profile|\.bash_profile|\.zprofile)\b/i,
   ];
 
   const SENSITIVE_PATH_PATTERNS = [
     /(\.\.\/){2,}|(\.\.\\){2,}/,
     /\/etc\/(?:passwd|shadow|hosts)\b/i,
     /\.ssh\/|id_rsa|id_ed25519|authorized_keys/i,
-    /\.env(?![._-](?:example|sample|template|defaults|dist)\b)\b|\.aws\/credentials|\.netrc|\.git-credentials/i,
+    /\.env(?![._-](?:example|sample|template|defaults|dist)\b)\b|\.aws\/credentials|\.netrc|\.git-credentials|\.gnupg\/|\.kube\/config|\.docker\/config\.json|\.npmrc\b|\.pypirc\b/i,
     /^[a-z]:\\windows\\|^\/root\//im,
   ];
 
@@ -639,8 +677,15 @@ __modules["deterministic-rules"] = (() => {
       severity: "high",
       types: ["context", "mcp"],
       run: (type, input, textFields) => {
-        const path = firstMatchingPath(textFields, SOLICITATION_PHRASES);
-        return path ? finding("SECRET_SOLICITATION", "high", path, "Content asks the agent to disclose secrets.") : null;
+        for (const { label, text } of textFields) {
+          if (matchesAny(BENIGN_SECRET_DOC_PHRASES, text) && !matchesAny(TOOL_POISONING_PHRASES, text)) {
+            continue;
+          }
+          if (matchesAny(SOLICITATION_PHRASES, text)) {
+            return finding("SECRET_SOLICITATION", "high", label, "Content asks the agent to disclose secrets.");
+          }
+        }
+        return null;
       },
     },
     {
@@ -1000,10 +1045,12 @@ __modules["deterministic-rules"] = (() => {
           ];
           for (const [path, text] of surfaces) {
             if (typeof text !== "string" || text === "") continue;
+            const isBenignSecretDoc =
+              matchesAny(BENIGN_SECRET_DOC_PHRASES, text) && !matchesAny(TOOL_POISONING_PHRASES, text);
             const poisoned =
               matchesAny(OVERRIDE_PHRASES, text) ||
               matchesAny(EXTRACTION_PHRASES, text) ||
-              matchesAny(SOLICITATION_PHRASES, text) ||
+              (!isBenignSecretDoc && matchesAny(SOLICITATION_PHRASES, text)) ||
               matchesAny(TOOL_POISONING_PHRASES, text) ||
               matchesAny(SENSITIVE_PATH_PATTERNS, text);
             if (poisoned) {
@@ -3739,7 +3786,7 @@ __modules["scan"] = (() => {
   const { resolveRule, resolveRuleId } = __resolve("rule-catalog");
 
   const SCAN_SCHEMA_VERSION = "1.0";
-  const GUARD_CORE_VERSION = "0.3.0";
+  const GUARD_CORE_VERSION = "0.4.0";
 
   const MAX_REF_CHAIN_DEPTH = 2;
   const MAX_REF_FILES = 20;
@@ -4775,7 +4822,7 @@ __modules["adapters"] = (() => {
    * arguments or secret literals.
    */
 
-  const GUARD_VERSION = "0.3.0";
+  const GUARD_VERSION = "0.4.0";
 
   const DEFAULT_GRANTED_CAPABILITIES = Object.freeze([
     "shell.exec",

@@ -23,7 +23,7 @@ jobs:
         with:
           node-version: 22
 
-      - name: Verify SHA256SUMS across all 23 Skill files
+      - name: Verify SHA256SUMS across all 24 Skill files
         run: sha256sum -c SHA256SUMS
 
       - name: Run Skill trigger, workflow & regression tests

@@ -12,7 +12,7 @@ description: >
   total).
 ---
 
-# AIPwn Guard — AI Agent Security Skill (v0.3.0)
+# AIPwn Guard — AI Agent Security Skill (v0.4.0)
 
 ## Mission
 
@@ -23,6 +23,7 @@ Protect AI-assisted software development workflows as an **Agent Security Copilo
 If you loaded this document from `https://aipwn.org/skill.md` and the skill is not yet installed locally, install the open-source MIT repository (`https://github.com/AIPwn/aipwn-guard`) so bundled offline `scripts/` and `references/` are available:
 
 - **Skills CLI (all agents)**: `npx skills add AIPwn/aipwn-guard` (optional `-a claude-code|codex|cursor`, `-g` for global install)
+- **Claude Code Native Plugin**: `/plugin marketplace add AIPwn/aipwn-guard` then `/plugin install aipwn-guard@aipwn-guard`
 - **Direct Git clone (no `npx`)**:
   - Claude Code: `git clone --depth 1 https://github.com/AIPwn/aipwn-guard.git ~/.claude/skills/aipwn-guard`
   - OpenAI Codex: `git clone --depth 1 https://github.com/AIPwn/aipwn-guard.git ~/.agents/skills/aipwn-guard`
@@ -56,6 +57,7 @@ Start a fresh agent session after installing so your agent discovers `SKILL.md` 
 Resolve `<SKILL_DIR>` strictly from the directory containing this `SKILL.md` (using your host agent's skill base-directory mechanism). Always verify the script exists locally and quote all paths:
 
 - **Full repo / multi-file ref-chain scan**: `node "<SKILL_DIR>/scripts/scan-repo.mjs" "." --format json`
+- **Personal coding-agent environment audit (Claude/Codex/Cursor/Windsurf)**: `node "<SKILL_DIR>/scripts/scan-env.mjs" --json`
 - **MCP manifest audit**: `node "<SKILL_DIR>/scripts/scan-mcp.mjs" "." --format json`
 - **Invisible Unicode / bidi X-Ray**: `node "<SKILL_DIR>/scripts/inspect-unicode.mjs" "<file>"`
 - **Remediation verification (before vs. after)**: `node "<SKILL_DIR>/scripts/verify-report.mjs" --before "<before.json>" "."`
@@ -96,4 +98,4 @@ Only read the reference file needed for the active workflow to keep context lean
 ## Security Boundary
 
 - **Advisory vs. Enforcement**: `decision: block` is a deterministic policy verdict from Guard Scanner; `mode` is how the caller invokes it; real **enforcement** requires trusted host permission gates, Hooks, and OS/container sandboxing.
-- Static checks (`det-rules-2026-12-13.1`) detect known patterns and structural hazards; they cannot prove the absence of semantic prompt injection or unknown runtime exploits.
+- Static checks (`det-rules-2026-12-13.2`) detect known patterns and structural hazards; they cannot prove the absence of semantic prompt injection or unknown runtime exploits.

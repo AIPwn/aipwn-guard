@@ -43,7 +43,7 @@ test("every reference, script, and template cited by SKILL.md exists and all 10 
   }
 });
 
-test("manifest.json passes SHA-256 verification across all 23 deliverable files", () => {
+test("manifest.json passes SHA-256 verification across all 24 deliverable files", () => {
   const report = verifySkillDirectory(SKILL_ROOT);
   assert.equal(report.valid, true, report.errors.join("\n"));
   assert.ok(report.filesChecked >= 23);
