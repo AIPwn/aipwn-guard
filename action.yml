@@ -1,0 +1,92 @@
+name: "AIPwn Guard"
+description: "Offline AI coding agent, MCP config, skills & hooks security scanner with SARIF upload and baseline diffing."
+author: "AIPwn"
+branding:
+  icon: "shield"
+  color: "blue"
+
+inputs:
+  path:
+    description: "Repository directory or file to scan"
+    required: false
+    default: "."
+  target:
+    description: "Surface filter: all, agent-config, mcp, skills, or secrets"
+    required: false
+    default: "all"
+  fail-on:
+    description: "Minimum severity of NEW findings that fails the check: critical, high, medium, low, info, or none"
+    required: false
+    default: "high"
+  baseline:
+    description: "Path to baseline JSON (defaults to <path>/.aipwn/baseline.json if present)"
+    required: false
+    default: ""
+  ignore:
+    description: "Path to expiring suppressions YAML (defaults to <path>/.aipwn/ignore.yml if present)"
+    required: false
+    default: ""
+  format:
+    description: "Report format to save: sarif, json, markdown, or html"
+    required: false
+    default: "sarif"
+  output:
+    description: "Output file path for the generated report"
+    required: false
+    default: "aipwn-guard.sarif"
+  upload-sarif:
+    description: "Upload SARIF 2.1.0 results to GitHub Code Scanning (requires security-events: write)"
+    required: false
+    default: "true"
+  summary-top:
+    description: "Maximum number of new findings displayed in the PR step summary"
+    required: false
+    default: "5"
+
+outputs:
+  exit-code:
+    description: "Guard exit code (0 pass, 1 findings >= fail-on, 2 error)"
+    value: ${{ steps.scan.outputs.exit-code }}
+  findings-count:
+    description: "Total findings detected (new + baseline + suppressed)"
+    value: ${{ steps.scan.outputs.findings-count }}
+  new-findings-count:
+    description: "Count of new findings not in baseline or active suppressions"
+    value: ${{ steps.scan.outputs.new-findings-count }}
+  report-file:
+    description: "Path to the generated report file"
+    value: ${{ steps.scan.outputs.report-file }}
+  sarif-file:
+    description: "Path to the generated SARIF 2.1.0 file (empty if format != sarif)"
+    value: ${{ steps.scan.outputs.sarif-file }}
+
+runs:
+  using: "composite"
+  steps:
+    - name: Run AIPwn Guard offline scan
+      id: scan
+      shell: bash
+      env:
+        INPUT_PATH: ${{ inputs.path }}
+        INPUT_TARGET: ${{ inputs.target }}
+        INPUT_FAIL_ON: ${{ inputs.fail-on }}
+        INPUT_BASELINE: ${{ inputs.baseline }}
+        INPUT_IGNORE: ${{ inputs.ignore }}
+        INPUT_FORMAT: ${{ inputs.format }}
+        INPUT_OUTPUT: ${{ inputs.output }}
+        INPUT_UPLOAD_SARIF: ${{ inputs.upload-sarif }}
+        INPUT_SUMMARY_TOP: ${{ inputs.summary-top }}
+        INPUT_DEFER_EXIT: "true"
+      run: node "${{ github.action_path }}/dist/index.mjs"
+
+    - name: Upload SARIF to GitHub Code Scanning
+      if: inputs.upload-sarif == 'true' && steps.scan.outputs.sarif-file != ''
+      uses: github/codeql-action/upload-sarif@v3
+      with:
+        sarif_file: ${{ steps.scan.outputs.sarif-file }}
+
+    - name: Enforce severity threshold
+      shell: bash
+      env:
+        GUARD_EXIT_CODE: ${{ steps.scan.outputs.exit-code }}
+      run: exit "${GUARD_EXIT_CODE:-0}"
