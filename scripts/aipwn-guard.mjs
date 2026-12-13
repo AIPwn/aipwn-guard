@@ -4634,6 +4634,7 @@ __modules["sarif"] = (() => {
    */
 
   const { getFullRuleCatalog } = __resolve("rule-catalog");
+  const { GUARD_CORE_VERSION } = __resolve("scan");
 
   const SARIF_SCHEMA = "https://json.schemastore.org/sarif-2.1.0.json";
 
@@ -4740,8 +4741,8 @@ __modules["sarif"] = (() => {
           tool: {
             driver: {
               name: "AIPwn Guard",
-              version: scanResult?.guardVersion || "0.2.0",
-              semanticVersion: scanResult?.guardVersion || "0.2.0",
+              version: scanResult?.guardVersion || GUARD_CORE_VERSION,
+              semanticVersion: scanResult?.guardVersion || GUARD_CORE_VERSION,
               informationUri: "https://aipwn.org",
               rules: sarifRules
             }

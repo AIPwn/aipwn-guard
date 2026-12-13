@@ -45,7 +45,7 @@
     "rules/rule-catalog.json": "6aca35c803b4fff9f6c32bcd5828cd564e68741333f428cfa74bdd663d482bb2",
     "rules/rule-metadata.json": "7ed44f2dd324e29ea00b0f2041d7a037ccc3eacd62141693d33a3e34f0f8de07",
     "rules/rule-severity.json": "27dba9fee80aa14762d70d1362992ab7502a5e5771713e2febcf309033900998",
-    "scripts/aipwn-guard.mjs": "1706a7f9d196e62294adcece5b88504d2c1090ba591ee924fbbd16d06fbee45d",
+    "scripts/aipwn-guard.mjs": "3d93388d0d35acaa789d99e83b438cf1f06f20957ec9cbe1721074ec2687a8ad",
     "scripts/inspect-unicode.mjs": "606f9a7122204dd2073c3950bc51f96f6e7b663541ac1cf2afec4183afa317b8",
     "scripts/manage-skill.mjs": "2d542ba939269291aab01fde07c1cd8156bbea064b6079398b36479162e8c7bf",
     "scripts/scan-env.mjs": "f9a0fe02a079145dd790d7ab5dfa9c49f00db59493de2646dafabdbedcf9d89d",
