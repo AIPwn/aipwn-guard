@@ -6309,7 +6309,7 @@ __modules["action"] = (() => {
    */
 
   const { execFileSync } = __resolve("node:child_process");
-  const { appendFileSync, existsSync, mkdirSync, readFileSync, realpathSync, writeFileSync } = __resolve("node:fs");
+  const { appendFileSync, existsSync, mkdirSync, readFileSync, writeFileSync } = __resolve("node:fs");
   const { dirname, relative, resolve } = __resolve("node:path");
   const { normalizePosixPath, VALID_TARGETS } = __resolve("discovery");
   const { evaluateExitCode, GuardConfigError, VALID_FAIL_ON } = __resolve("policy");
@@ -6395,11 +6395,10 @@ __modules["action"] = (() => {
         stdio: ["ignore", "pipe", "pipe"]
       }).trim();
 
-    let repoRoot;
-    let realScanRoot;
+    let prefix = "";
     try {
-      realScanRoot = realpathSync(resolve(scanRoot));
-      repoRoot = realpathSync(resolve(runGit(["rev-parse", "--show-toplevel"])));
+      const rawPrefix = runGit(["rev-parse", "--show-prefix"]);
+      prefix = rawPrefix ? `${normalizePosixPath(rawPrefix).replace(/\/+$/, "")}/` : "";
     } catch {
       return {
         paths: null,
@@ -6434,10 +6433,13 @@ __modules["action"] = (() => {
     }
 
     const relPaths = [];
-    for (const line of diffOut.split(/\r?\n/).map((s) => s.trim()).filter(Boolean)) {
-      const abs = resolve(repoRoot, line);
-      const rel = normalizePosixPath(relative(realScanRoot, abs));
-      if (rel && !rel.startsWith("..")) relPaths.push(rel);
+    for (const line of diffOut.split(/\r?\n/).map((s) => normalizePosixPath(s.trim())).filter(Boolean)) {
+      if (!prefix) {
+        relPaths.push(line);
+      } else if (line.startsWith(prefix)) {
+        const sub = line.slice(prefix.length);
+        if (sub) relPaths.push(sub);
+      }
     }
     return { paths: [...new Set(relPaths)], warning: null };
   }

@@ -11,7 +11,7 @@
  */
 
 import { execFileSync } from "node:child_process";
-import { appendFileSync, existsSync, mkdirSync, readFileSync, realpathSync, writeFileSync } from "node:fs";
+import { appendFileSync, existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { dirname, relative, resolve } from "node:path";
 import { normalizePosixPath, VALID_TARGETS } from "../core/discovery.mjs";
 import { evaluateExitCode, GuardConfigError, VALID_FAIL_ON } from "../core/policy.mjs";
@@ -97,11 +97,10 @@ export function resolveChangedFiles({ env, cwd, scanRoot, explicitList, eventPay
       stdio: ["ignore", "pipe", "pipe"]
     }).trim();
 
-  let repoRoot;
-  let realScanRoot;
+  let prefix = "";
   try {
-    realScanRoot = realpathSync(resolve(scanRoot));
-    repoRoot = realpathSync(resolve(runGit(["rev-parse", "--show-toplevel"])));
+    const rawPrefix = runGit(["rev-parse", "--show-prefix"]);
+    prefix = rawPrefix ? `${normalizePosixPath(rawPrefix).replace(/\/+$/, "")}/` : "";
   } catch {
     return {
       paths: null,
@@ -136,10 +135,13 @@ export function resolveChangedFiles({ env, cwd, scanRoot, explicitList, eventPay
   }
 
   const relPaths = [];
-  for (const line of diffOut.split(/\r?\n/).map((s) => s.trim()).filter(Boolean)) {
-    const abs = resolve(repoRoot, line);
-    const rel = normalizePosixPath(relative(realScanRoot, abs));
-    if (rel && !rel.startsWith("..")) relPaths.push(rel);
+  for (const line of diffOut.split(/\r?\n/).map((s) => normalizePosixPath(s.trim())).filter(Boolean)) {
+    if (!prefix) {
+      relPaths.push(line);
+    } else if (line.startsWith(prefix)) {
+      const sub = line.slice(prefix.length);
+      if (sub) relPaths.push(sub);
+    }
   }
   return { paths: [...new Set(relPaths)], warning: null };
 }

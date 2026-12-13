@@ -1,35 +1,36 @@
 /**
  * Local Git diff resolver for `aipwn-guard diff` and `aipwn-guard pre-commit`.
  *
- * Resolves modified/added/renamed repository paths relative to `scanRoot` using
- * system `git` (100% offline, zero external dependencies).
+ * Uses `git rev-parse --show-prefix` so path resolution stays 100% inside Git's
+ * own POSIX path space—immune to macOS `/var` -> `/private/var` symlinks and
+ * Windows `RUNNER~1` 8.3 short-name / drive-letter case differences.
  */
 
 import { execFileSync } from "node:child_process";
-import { realpathSync } from "node:fs";
-import { relative, resolve } from "node:path";
+import { resolve } from "node:path";
 import { normalizePosixPath } from "../core/discovery.mjs";
 
 export function resolveGitDiffPaths(scanRoot, { staged = false, baseRef = "" } = {}) {
-  const absScanRoot = realpathSync(resolve(scanRoot));
+  const absScanRoot = resolve(scanRoot);
   const runGit = (args) =>
     execFileSync("git", args, {
       cwd: absScanRoot,
       encoding: "utf8",
       stdio: ["ignore", "pipe", "pipe"]
-    }).trim();
+    });
 
-  let repoRoot;
+  let prefixRaw;
   try {
-    repoRoot = realpathSync(resolve(runGit(["rev-parse", "--show-toplevel"])));
+    prefixRaw = runGit(["rev-parse", "--show-prefix"]).trim();
   } catch {
     throw new Error(`Not inside a Git repository: ${absScanRoot}`);
   }
+  const prefix = prefixRaw ? `${normalizePosixPath(prefixRaw).replace(/\/+$/, "")}/` : "";
 
   const rawFiles = new Set();
   const collectLines = (output) => {
     for (const line of String(output || "").split(/\r?\n/)) {
-      const trimmed = line.trim();
+      const trimmed = normalizePosixPath(line.trim());
       if (trimmed) rawFiles.add(trimmed);
     }
   };
@@ -51,7 +52,6 @@ export function resolveGitDiffPaths(scanRoot, { staged = false, baseRef = "" } =
       throw new Error(`Unable to compute git diff against base ref "${baseRef}"`);
     }
   } else {
-    // Working tree + staged + untracked; if completely clean, inspect HEAD~1..HEAD
     try {
       collectLines(runGit(["diff", "--name-only", "--diff-filter=ACMR"]));
     } catch {}
@@ -71,15 +71,15 @@ export function resolveGitDiffPaths(scanRoot, { staged = false, baseRef = "" } =
 
   const relPaths = [];
   for (const repoRel of rawFiles) {
-    const abs = resolve(repoRoot, repoRel);
-    const rel = normalizePosixPath(relative(absScanRoot, abs));
-    if (rel && !rel.startsWith("..")) {
-      relPaths.push(rel);
+    if (!prefix) {
+      relPaths.push(repoRel);
+    } else if (repoRel.startsWith(prefix)) {
+      const sub = repoRel.slice(prefix.length);
+      if (sub) relPaths.push(sub);
     }
   }
 
   return {
-    repoRoot,
     scanRoot: absScanRoot,
     paths: [...new Set(relPaths)].sort()
   };
