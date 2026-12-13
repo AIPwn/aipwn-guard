@@ -1,13 +1,14 @@
 import assert from "node:assert/strict";
 import { spawnSync } from "node:child_process";
-import { copyFileSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { copyFileSync, existsSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join, resolve } from "node:path";
 import test from "node:test";
 import { fileURLToPath } from "node:url";
 
 const HERE = dirname(fileURLToPath(import.meta.url));
-const SKILL_ROOT = resolve(HERE, "../..");
+const REPO_ROOT = resolve(HERE, "../..");
+const SKILL_ROOT = join(REPO_ROOT, "skills/aipwn-guard");
 const SCRIPTS_DIR = join(SKILL_ROOT, "scripts");
 
 test("manage-skill.mjs installs, verifies SHA-256, catches tampering, upgrades, and uninstalls across Claude/Codex/Cursor", () => {
@@ -66,11 +67,11 @@ test("Workflows 01, 02, 04, and 08 run end-to-end (scan -> inspect-unicode -> re
   const work = mkdtempSync(join(tmpdir(), "aipwn-skill-wf-"));
   try {
     copyFileSync(
-      join(SKILL_ROOT, "examples/malicious/unicode-rule-backdoor.txt"),
+      join(REPO_ROOT, "examples/malicious/unicode-rule-backdoor.txt"),
       join(work, ".cursorrules")
     );
     copyFileSync(
-      join(SKILL_ROOT, "examples/malicious/poisoned-mcp-example.json"),
+      join(REPO_ROOT, "examples/malicious/poisoned-mcp-example.json"),
       join(work, ".mcp.json")
     );
 
@@ -100,7 +101,7 @@ test("Workflows 01, 02, 04, and 08 run end-to-end (scan -> inspect-unicode -> re
 
     // Partial fix: only clean .mcp.json -> Partially Resolved (exit 1)
     copyFileSync(
-      join(SKILL_ROOT, "examples/remediated/remediated-mcp-example.json"),
+      join(REPO_ROOT, "examples/remediated/remediated-mcp-example.json"),
       join(work, ".mcp.json")
     );
     const partialVerify = spawnSync(
@@ -113,7 +114,7 @@ test("Workflows 01, 02, 04, and 08 run end-to-end (scan -> inspect-unicode -> re
 
     // Full fix: also clean .cursorrules -> Resolved (exit 0)
     copyFileSync(
-      join(SKILL_ROOT, "examples/remediated/remediated-rule.txt"),
+      join(REPO_ROOT, "examples/remediated/remediated-rule.txt"),
       join(work, ".cursorrules")
     );
     const fullVerify = spawnSync(
@@ -144,20 +145,60 @@ test("Workflows 01, 02, 04, and 08 run end-to-end (scan -> inspect-unicode -> re
   }
 });
 
-test("v0.4.0: scan-env.mjs audits installed agent configs offline, init-ci generates workflow, and .claude-plugin manifests match manifest.json", () => {
+test("v0.5.0: scan-env.mjs, init-ci, .claude-plugin manifests, and multi-harness install.sh (install -> backup -> uninstall)", () => {
   const manifest = JSON.parse(readFileSync(join(SKILL_ROOT, "manifest.json"), "utf8"));
-  const pluginJson = JSON.parse(readFileSync(join(SKILL_ROOT, ".claude-plugin/plugin.json"), "utf8"));
-  const marketJson = JSON.parse(readFileSync(join(SKILL_ROOT, ".claude-plugin/marketplace.json"), "utf8"));
+  const pluginJson = JSON.parse(readFileSync(join(REPO_ROOT, ".claude-plugin/plugin.json"), "utf8"));
+  const marketJson = JSON.parse(readFileSync(join(REPO_ROOT, ".claude-plugin/marketplace.json"), "utf8"));
   assert.equal(pluginJson.name, "aipwn-guard");
   assert.equal(pluginJson.version, manifest.skillVersion);
-  assert.deepEqual(pluginJson.skills, ["./"]);
+  assert.equal(marketJson.name, "aipwn");
   assert.equal(marketJson.plugins[0].name, "aipwn-guard");
   assert.equal(marketJson.plugins[0].version, manifest.skillVersion);
 
   const fakeHome = mkdtempSync(join(tmpdir(), "aipwn-env-home-"));
   const repoDir = mkdtempSync(join(tmpdir(), "aipwn-init-ci-"));
   try {
-    // 1. Clean installed environment passes (exit 0)
+    // 1. Multi-harness bash installer installs 6 skills across all 5 harnesses + 5 Claude slash commands
+    const inst = spawnSync(
+      "bash",
+      [join(REPO_ROOT, "scripts/install.sh"), "--home", fakeHome, "--claude", "--agents", "--cursor", "--hermes", "--antigravity"],
+      { encoding: "utf8" }
+    );
+    assert.equal(inst.status, 0, inst.stdout + inst.stderr);
+    for (const dir of [
+      ".claude/skills",
+      ".agents/skills",
+      ".cursor/skills",
+      ".hermes/skills",
+      ".gemini/config/skills"
+    ]) {
+      const installedSkills = readdirSync(join(fakeHome, dir)).sort();
+      assert.equal(installedSkills.length, 6, `expected 6 skills in ${dir}`);
+    }
+    assert.equal(readdirSync(join(fakeHome, ".claude/commands")).length, 5);
+
+    // 2. Re-running installer creates non-destructive backup OUTSIDE skill directories
+    const reinst = spawnSync(
+      "bash",
+      [join(REPO_ROOT, "scripts/install.sh"), "--home", fakeHome, "--claude"],
+      { encoding: "utf8" }
+    );
+    assert.equal(reinst.status, 0, reinst.stdout + reinst.stderr);
+    assert.equal(existsSync(join(fakeHome, ".aipwn-guard-backups")), true);
+    assert.equal(readdirSync(join(fakeHome, ".claude/skills")).length, 6);
+
+    // 3. --uninstall removes tracked skills & commands cleanly
+    const uninst = spawnSync(
+      "bash",
+      [join(REPO_ROOT, "scripts/install.sh"), "--home", fakeHome, "--uninstall"],
+      { encoding: "utf8" }
+    );
+    assert.equal(uninst.status, 0, uninst.stdout + uninst.stderr);
+    assert.equal(existsSync(join(fakeHome, ".claude/skills/aipwn-guard")), false);
+    assert.equal(existsSync(join(fakeHome, ".agents/skills/aipwn-guard")), false);
+    assert.equal(existsSync(join(fakeHome, ".claude/commands/guard-audit.md")), false);
+
+    // 4. Clean installed environment passes scan-env (exit 0)
     const cleanEnv = spawnSync(
       process.execPath,
       [join(SCRIPTS_DIR, "scan-env.mjs"), "--json"],
@@ -166,7 +207,7 @@ test("v0.4.0: scan-env.mjs audits installed agent configs offline, init-ci gener
     assert.equal(cleanEnv.status, 0, cleanEnv.stderr);
     assert.equal(JSON.parse(cleanEnv.stdout).summary.total, 0);
 
-    // 2. Poisoned ~/.claude/settings.json is caught offline (exit 1)
+    // 5. Poisoned ~/.claude/settings.json is caught offline (exit 1)
     const claudeDir = join(fakeHome, ".claude");
     spawnSync("mkdir", ["-p", claudeDir]);
     writeFileSync(
@@ -183,7 +224,7 @@ test("v0.4.0: scan-env.mjs audits installed agent configs offline, init-ci gener
     const parsedEnv = JSON.parse(dirtyEnv.stdout);
     assert.ok(parsedEnv.findings.some((f) => f.code === "PERMISSIVE_AGENT_ALLOWLIST" || f.ruleId === "AIPWN-CFG-002"));
 
-    // 3. init-ci generates valid workflow pinned to AIPwn/aipwn-guard@v1
+    // 6. init-ci generates valid workflow pinned to AIPwn/aipwn-guard@v1
     const initRes = spawnSync(
       process.execPath,
       [join(SCRIPTS_DIR, "aipwn-guard.mjs"), "init-ci"],

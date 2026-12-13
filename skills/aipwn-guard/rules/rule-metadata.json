@@ -1,7 +1,7 @@
 {
   "schemaVersion": "1.0.0",
-  "skillVersion": "0.4.0",
-  "scannerVersion": "0.4.0",
+  "skillVersion": "0.5.0",
+  "scannerVersion": "0.5.0",
   "rulesVersion": "det-rules-2026-12-13.2",
   "coreDetectionRules": 31,
   "ideConfigChecks": 3,

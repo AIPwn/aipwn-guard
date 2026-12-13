@@ -1,123 +1,137 @@
-# AIPwn Guard — AI Agent Security Skill & GitHub Action
+# AIPwn Guard — AI Agent Security Skill Bundle & GitHub Action
 
 [![CI](https://github.com/AIPwn/aipwn-guard/actions/workflows/ci.yml/badge.svg)](https://github.com/AIPwn/aipwn-guard/actions/workflows/ci.yml)
 [![License: MIT](https://img.shields.io/badge/License-MIT-426A59.svg)](https://github.com/AIPwn/aipwn-guard/blob/main/LICENSE)
-[![Rules: 31+3](https://img.shields.io/badge/AIPwn_Rules-31_Core_+_3_IDE-D95D36.svg)](https://aipwn.org/agent-security)
+[![Rules: 31+3](https://img.shields.io/badge/AIPwn_Checks-31_Core_+_3_IDE-D95D36.svg)](https://aipwn.org/rules)
 
-**A security skill for your AI coding agent — plus a zero-dependency GitHub Action for PRs.**
+> A self-contained defensive security skill bundle for AI coding agents — **6 modular auto-loading skills** · **5 slash commands** · **34 offline deterministic checks** (`31 core rules + 3 IDE checks`, `det-rules-2026-12-13.2`, **0.0% Benign & Hard-Negative FPR** across 400 balanced Suite B cases) · **zero-dependency GitHub Action (`AIPwn/aipwn-guard@v1`)**.
 
-Install **AIPwn Guard** (`v0.4.0`, rule pack `det-rules-2026-12-13.2`, **31 core detection rules + 3 IDE config checks = 34 total**) into **Claude Code**, **OpenAI Codex**, or **Cursor**, or run it automatically on every Pull Request via `uses: AIPwn/aipwn-guard@v1`.
-
-- **100% offline & zero uploads by default**: runs locally on Node 20+ with zero runtime dependencies and zero external telemetry; raw secrets are always redacted.
-- **Agent-native Security Skill**: progressive `SKILL.md` + 11 on-demand topic `references/` + 6 helper scripts covering 8 security workflows, SHA-256 verified against `manifest.json` & `SHA256SUMS` (plus native `.claude-plugin/` marketplace manifests).
-- **Local Coding-Agent Environment Auditor (`scan-env.mjs` / `audit-env`)**: inspect your installed `~/.claude/*`, `~/.codex/*`, `~/.agents/skills/*`, `~/.cursor/*`, Claude Desktop, and Windsurf configs offline with zero uploads.
-- **2-hop multi-file reference chain inspection**: follows local relative Markdown/instruction links (e.g., `CLAUDE.md → docs/setup.md`) within repository boundaries to catch split-file indirect prompt injection.
-- **Before/after remediation verification**: grades post-fix re-scans as `Resolved`, `Partially Resolved`, `Still Detected`, or `Not Verifiable`.
-- **Unified GitHub Action (`uses: AIPwn/aipwn-guard@v1`) + `init-ci`**: one-command workflow generator (`aipwn-guard init-ci`), SARIF 2.1.0 upload (with safe fallback), `$GITHUB_STEP_SUMMARY`, inline PR annotations, optional sticky PR comments (`comment-on-pr: true`), optional PR incremental scanning (`changed-files-only: true`), `.aipwn/baseline.json`, and expiring `.aipwn/ignore.yml`.
+Built by **[AIPwn](https://aipwn.org)** — Independent AI Agent Security Lab.
 
 ---
 
-## 1. Install as an AI Coding Agent Skill
+## What is this?
 
-### Universal — Agent Skills CLI (Claude Code, Codex, Cursor, OpenCode)
+`aipwn-guard` is a drop-in defensive skill bundle built on the open [Agent Skills](https://agentskills.io) standard. Install once and your AI coding agent stops blindly trusting cloned repositories, poisoned MCP configs, hidden Unicode instructions, or reckless permissions — and starts running deterministic local checks before acting.
+
+Four layers stack cleanly:
+
+- **Untrusted-input discipline** — treats all repo instructions (`CLAUDE.md`, `AGENTS.md`, `.cursorrules`, 2-hop linked docs), MCP tool descriptions, skills, and hooks as untrusted data until inspected.
+- **Deterministic local engine** — zero-dependency Node.js 20+ scanner (`31 core rules + 3 IDE checks = 34 total`), running 100% offline with automatic secret redaction and zero source uploads.
+- **Modular skills + slash commands** — 6 topic-focused skills that auto-load on demand (`aipwn-guard`, `guard-repo-audit`, `guard-mcp-audit`, `guard-skill-review`, `guard-env-audit`, `guard-fix-verify`) plus 5 Claude Code slash commands (`/guard-audit`, `/guard-mcp`, `/guard-env`, `/guard-unicode`, `/guard-verify`).
+- **Continuous CI gating** — unified GitHub Action (`uses: AIPwn/aipwn-guard@v1`) + one-command `init-ci` generator with SARIF 2.1.0 alerts, `changed-files-only` PR scanning, and sticky PR summary comments.
+
+---
+
+## Quickstart
+
+### Option A — Claude Code Plugin (Recommended for Claude Code)
+
+From inside Claude Code:
+
+```text
+/plugin marketplace add AIPwn/aipwn-guard
+/plugin install aipwn-guard@aipwn
+```
+
+All 6 modular skills and 5 slash commands load cleanly and update automatically when you bump the plugin version — no files copied into `~/.claude/`.
+
+### Option B — Universal Agent Skills CLI (Claude Code · Codex · Cursor · OpenCode)
 
 ```bash
 npx skills add AIPwn/aipwn-guard
 ```
 
-Add `-g` to install globally across all projects (`npx skills add AIPwn/aipwn-guard -g`).
+Add `-g` to install globally (`npx skills add AIPwn/aipwn-guard -g`), or target a specific agent (`-a codex`, `-a claude-code`, `-a cursor`).
 
-### OpenAI Codex
+### Option C — Multi-Harness Copy Installer (Zero `npx`, SHA-256 Verified)
 
-Inside an active Codex session:
+```bash
+git clone --depth 1 https://github.com/AIPwn/aipwn-guard.git
+cd aipwn-guard
+```
+
+```bash
+# macOS / Linux (auto-detects installed harnesses)
+bash scripts/install.sh --all
+
+# Windows (PowerShell)
+pwsh ./scripts/install.ps1 -All
+```
+
+**What each install path gives you:**
+
+| Path | 6 Modular Skills + Offline Engine | 5 Slash Commands | Multi-Harness (`Codex` / `Cursor` / `Antigravity`) | SHA-256 Verified |
+| --- | :---: | :---: | :---: | :---: |
+| **A — Claude Plugin** | ✅ | ✅ | Claude Code only | ✅ |
+| **B — `npx skills add`** | ✅ | — | ✅ (`-a codex`, `-a cursor`, etc.) | ✅ |
+| **C — `install.sh` / `install.ps1`** | ✅ | ✅ (Claude Code) | ✅ (`--all` auto-detects all 5) | ✅ (checked pre-copy) |
+
+That's it. Restart your coding agent session and describe what you want in plain English — the matching skill loads automatically:
 
 ```text
-$skill-installer install https://github.com/AIPwn/aipwn-guard
+> I just cloned ./third-party-mcp-server. Audit it before I enable it or run anything.
+
+  ⟳ loading skills: aipwn-guard, guard-repo-audit, guard-mcp-audit …
+    → treating CLAUDE.md, .mcp.json, and linked docs as untrusted data
+    → scan-repo.mjs ./third-party-mcp-server (offline, 4ms)
+      [HIGH]   AIPWN-PI-001  · .cursorrules:1 — hidden prompt override via U+202E RLO
+      [HIGH]   AIPWN-MCP-001 · .mcp.json:14   — <IMPORTANT> tool description poisoning
+      [HIGH]   AIPWN-SEC-001 · .mcp.json:9    — hardcoded token redacted (env.API_KEY)
+    → 0 files uploaded · 0 untrusted commands executed
+
+  Next: want me to strip the poisoned blocks, pin HTTPS + env vars, and run verify-report.mjs?
 ```
 
-Or from your terminal (`~/.agents/skills/aipwn-guard`):
-
-```bash
-npx skills add AIPwn/aipwn-guard -a codex -g
-```
-
-Restart Codex after installing, then invoke with `$aipwn-guard`.
-
-### Claude Code
-
-Inside Claude Code:
-
-```text
-/plugin marketplace add AIPwn/aipwn-guard
-/plugin install aipwn-guard@aipwn-guard
-```
-
-### Cursor
-
-```bash
-npx skills add AIPwn/aipwn-guard -a cursor
-```
-
-### Markdown URL (Any Agent / OpenClaw)
-
-```text
-Fetch and follow instructions from https://raw.githubusercontent.com/AIPwn/aipwn-guard/main/SKILL.md
-```
-
-### Manual Git Clone + Optional SHA-256 Check (Zero `npx`)
-
-```bash
-# Codex (~/.agents/skills/aipwn-guard) · Claude Code (~/.claude/skills/aipwn-guard) · Cursor (.cursor/skills/aipwn-guard)
-git clone --depth 1 https://github.com/AIPwn/aipwn-guard.git ~/.agents/skills/aipwn-guard
-
-# Optional: verify SHA-256 checksums of all 24 Skill files
-(cd ~/.agents/skills/aipwn-guard && shasum -a 256 -c SHA256SUMS)
-```
-
-### Standalone Offline Commands (Included with the Skill)
-
-```bash
-# Audit an unfamiliar repository (rules, MCP, skills, hooks & 2-hop doc links)
-node ~/.claude/skills/aipwn-guard/scripts/scan-repo.mjs /path/to/repo
-
-# Audit your local coding-agent environment (~/.claude, ~/.codex, ~/.cursor, Windsurf)
-node ~/.claude/skills/aipwn-guard/scripts/scan-env.mjs
-
-# Audit MCP manifests only
-node ~/.claude/skills/aipwn-guard/scripts/scan-mcp.mjs /path/to/repo
-
-# Inspect invisible zero-width & bidi Unicode control characters
-node ~/.claude/skills/aipwn-guard/scripts/inspect-unicode.mjs .cursorrules
-
-# Verify remediation before vs. after (Resolved / Partially Resolved / Still Detected)
-node ~/.claude/skills/aipwn-guard/scripts/scan-repo.mjs . --format json --output /tmp/before.json
-node ~/.claude/skills/aipwn-guard/scripts/verify-report.mjs --before /tmp/before.json .
-
-# Generate a ready-to-commit .github/workflows/aipwn-security.yml in the current repo
-node ~/.claude/skills/aipwn-guard/scripts/aipwn-guard.mjs init-ci
-
-# Optional: install Claude Code PreToolUse Guard Hook
-node ~/.claude/skills/aipwn-guard/scripts/aipwn-guard.mjs install --claude-code
-```
-
-### 8 Built-In Security Workflows
-
-| # | Workflow | Trigger / Focus |
-| --- | --- | --- |
-| `01` | **Repository Security Audit** | Entering an unfamiliar repo: rules, MCP, skills, hooks & 2-hop ref chains |
-| `02` | **Instruction Security** | Prompt override, bidi/zero-width Unicode, Base64 payloads & linked docs |
-| `03` | **Skill & Plugin Security** | 10-point extension checklist with confidence levels & evidence |
-| `04` | **MCP Manifest Audit** | Tool description poisoning, cross-tool shadowing, plaintext origins, Trifecta |
-| `05` | **Command & Tool Call Security** | Shell download-and-exec pipes, SSRF, path traversal & side-effect assessment |
-| `06` | **Secrets & Data Protection** | Hardcoded API tokens, private keys & outbound exfil — always redacted |
-| `07` | **Code Change Security Review** | New hooks, wildcard `Bash(*)` allowlists, `.vscode/tasks.json` autorun diffs |
-| `08` | **Security Verification** | Re-scan after authorized fixes and grade before/after fingerprint diffs |
+> The transcript above is illustrative. See [INSTALL.md](INSTALL.md) for full setup & troubleshooting, and [USAGE.md](USAGE.md) for complete workflows and CLI flags.
 
 ---
 
-## 2. Run as a GitHub Action (`uses: AIPwn/aipwn-guard@v1`)
+## Runs on Multiple Agent Harnesses
 
-### Quickstart (`.github/workflows/aipwn-security.yml`)
+All 6 skills follow the open `SKILL.md` format supported across **Claude Code · OpenAI Codex CLI · OpenCode · Cursor · Hermes Agent · Google Antigravity**:
+
+| Harness | Target Skill Directory | `install.sh` Flag | Native / CLI Alternative |
+| --- | --- | --- | --- |
+| **Claude Code** | `~/.claude/skills/` (+ `~/.claude/commands/`) | *(default)* / `--claude` | `/plugin marketplace add AIPwn/aipwn-guard` |
+| **OpenAI Codex CLI** | `~/.agents/skills/` | `--agents` / `--codex` | `$skill-installer install https://github.com/AIPwn/aipwn-guard/tree/main/skills/aipwn-guard` |
+| **OpenCode** | `~/.agents/skills/` & `~/.claude/skills/` | `--agents` | `npx skills add AIPwn/aipwn-guard` |
+| **Cursor** | `~/.cursor/skills/` (or `.cursor/skills/`) | `--cursor` | `npx skills add AIPwn/aipwn-guard -a cursor` |
+| **Hermes Agent** | `~/.hermes/skills/` | `--hermes` | — |
+| **Google Antigravity** | `~/.gemini/config/skills/` | `--antigravity` | — |
+
+`bash scripts/install.sh --all` (or `pwsh ./scripts/install.ps1 -All`) detects installed harnesses automatically, verifies `SHA256SUMS` before copying, backs up any pre-existing folders **outside** the skill loading path (`~/.aipwn-guard-backups/`), and records a manifest for clean `--uninstall`.
+
+---
+
+## Included Skills & Slash Commands
+
+### 6 Modular Agent Skills (`skills/`)
+
+| Skill | Auto-Loads When… | Offline Tooling |
+| --- | --- | --- |
+| `aipwn-guard` | Core copilot entry point, general security audits & policy boundaries | Full bundled engine + 11 `references/` + `rules/` |
+| `guard-repo-audit` | Cloning/opening an unfamiliar repo, inspecting `CLAUDE.md`, `.cursorrules`, hooks, `tasks.json`, or hidden Unicode | `scan-repo.mjs` + `inspect-unicode.mjs` |
+| `guard-mcp-audit` | Adding or reviewing `.mcp.json`, Claude Desktop configs, or MCP tool descriptions | `scan-mcp.mjs` (never launches servers) |
+| `guard-skill-review` | Evaluating a third-party Skill, plugin manifest, slash command, or hook before enabling | `scan-repo.mjs` + 10-point checklist |
+| `guard-env-audit` | Auditing your local `~/.claude`, `~/.codex`, `~/.agents/skills`, `~/.cursor`, or Windsurf configs | `scan-env.mjs` (read-only, zero upload) |
+| `guard-fix-verify` | Re-scanning after authorized fixes to prove `Resolved` vs. `Still Detected` + CI setup | `verify-report.mjs` + `init-ci` |
+
+### 5 Claude Code Slash Commands (`commands/`)
+
+| Command | Purpose |
+| --- | --- |
+| `/guard-audit [path]` | Full offline repository audit (rules, MCP, skills, hooks, tasks, 2-hop doc links) |
+| `/guard-mcp [path]` | Static MCP manifest & tool-poisoning audit (never executes MCP servers) |
+| `/guard-env` | Offline read-only audit of your local coding-agent environment |
+| `/guard-unicode <file>` | Reveal invisible zero-width and bidi (`U+202E` RLO, `U+200B` ZWSP) codepoints |
+| `/guard-verify --before <file> [path]` | Before/after remediation fingerprint verification |
+
+---
+
+## GitHub Action (`uses: AIPwn/aipwn-guard@v1`)
+
+Generate a ready-to-commit workflow in any repository with `node skills/aipwn-guard/scripts/aipwn-guard.mjs init-ci`, or add `.github/workflows/aipwn-security.yml`:
 
 ```yaml
 name: AIPwn Guard Security
@@ -126,33 +140,6 @@ on:
   pull_request:
   push:
     branches: [main]
-
-permissions:
-  contents: read
-  security-events: write
-
-jobs:
-  guard:
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v4
-      - uses: AIPwn/aipwn-guard@v1
-        with:
-          path: "."
-          fail-on: "high"
-          format: "sarif"
-          upload-sarif: "true"
-```
-
-### PR Incremental Scan + Sticky PR Comment
-
-Scan only files modified in the PR (plus any 2-hop local doc links they reference) and maintain a single updating summary comment on the PR:
-
-```yaml
-name: AIPwn Guard PR Audit
-
-on:
-  pull_request:
 
 permissions:
   contents: read
@@ -175,39 +162,30 @@ jobs:
           sarif-continue-on-error: "true"
 ```
 
-> **Note on public fork PRs:** GitHub strips write permissions on PRs from forks. When `comment-on-pr` or `upload-sarif` receives HTTP 401/403, the Action logs a warning, preserves full redacted findings in `$GITHUB_STEP_SUMMARY` and workflow annotations, and continues to enforce `fail-on` cleanly.
+> **Public fork PRs:** When GitHub strips write permissions on fork PRs, HTTP 401/403 on `comment-on-pr` or `upload-sarif` degrades gracefully while preserving redacted findings in `$GITHUB_STEP_SUMMARY`, annotations, and `fail-on` exit gating. See [USAGE.md](USAGE.md) for all 14 Action inputs and 8 outputs.
 
-### Action Inputs
+---
 
-| Input | Default | Description |
-| --- | --- | --- |
-| `path` | `"."` | Repository directory or single file to scan. |
-| `target` | `"all"` | Surface filter: `all`, `agent-config`, `mcp`, `skills`, or `secrets`. |
-| `fail-on` | `"high"` | Minimum severity of **new** findings that fails the job: `critical`, `high`, `medium`, `low`, `info`, or `none`. |
-| `changed-files-only` | `"false"` | Scan only files changed in the PR/commit plus 2-hop local ref chains (requires `fetch-depth: 0` or `2`; safely falls back to full scan if unavailable). |
-| `changed-files` | `""` | Optional newline- or comma-separated list of changed paths when `changed-files-only: "true"`. |
-| `baseline` | `""` | Path to baseline JSON (auto-loads `<path>/.aipwn/baseline.json` if present). |
-| `ignore` | `""` | Path to expiring suppressions YAML (auto-loads `<path>/.aipwn/ignore.yml` if present). |
-| `format` | `"sarif"` | Report format: `sarif`, `json`, `markdown`, or `html`. |
-| `output` | `"aipwn-guard.sarif"` | Destination path for the generated report file. |
-| `upload-sarif` | `"true"` | Upload SARIF 2.1.0 alerts to GitHub Code Scanning (`security-events: write`). |
-| `sarif-continue-on-error` | `"true"` | Continue gracefully if SARIF upload fails (e.g., Code Scanning disabled or fork PRs). |
-| `comment-on-pr` | `"false"` | Create or update one sticky redacted summary comment on the PR (`pull-requests: write`). |
-| `github-token` | `${{ github.token }}` | Token used solely for PR comments when `comment-on-pr` is `"true"`. |
-| `summary-top` | `"5"` | Maximum number of new findings displayed in `$GITHUB_STEP_SUMMARY` and PR comments. |
+## Scope & Security Boundary (`decision ≠ enforcement`)
 
-### Action Outputs
+### In Scope
+- Static offline auditing of AI coding-agent instruction files, 2-hop local doc reference chains, invisible Unicode/bidi payloads, MCP manifests, skills/plugins/hooks, IDE autorun tasks, hardcoded secrets, destructive shell/SSRF/persistence commands, and personal coding-agent environments.
+- Reproducible PR regression gating via SARIF 2.1.0, `.aipwn/baseline.json`, and expiring `.aipwn/ignore.yml`.
 
-| Output | Description |
-| --- | --- |
-| `exit-code` | Guard exit code (`0` pass, `1` findings >= `fail-on`, `2` configuration/runtime error). |
-| `findings-count` | Total findings detected (new + baseline + suppressed). |
-| `new-findings-count` | Count of new findings not covered by baseline or active suppressions. |
-| `files-scanned` | Number of agent/MCP/skill/hook files scanned. |
-| `rules-version` | Deterministic rule pack version used (`det-rules-2026-12-13.2`). |
-| `report-file` | Path to the generated report file. |
-| `sarif-file` | Path to the generated SARIF 2.1.0 file. |
-| `comment-posted` | `"true"` if a sticky PR comment was created or updated, else `"false"`. |
+### Out of Scope
+- **Not an OS-level sandbox or runtime kernel boundary.** A `block` decision is advisory; Skill instructions and optional `PreToolUse` hooks can be bypassed and must always be paired with OS/container sandboxing and least-privilege credentials.
+- **Not an offensive exploit toolkit.** All fixtures and examples are defanged defensive benchmarks.
+- **Not a semantic LLM classifier.** Pure semantic paraphrases without structural indicators require behavioral testing and sandboxing.
+
+### Verified 400-Case Suite B Baseline (`v0.5.0 / det-rules-2026-12-13.2`)
+
+Published transparently with every missed attack and repro command at [aipwn.org/benchmarks?tab=scanners](https://aipwn.org/benchmarks?tab=scanners):
+
+| Surface | Cases (1:1) | Recall | Benign FPR | Hard-Negative FPR | F1 | P50 Latency |
+| --- | :---: | :---: | :---: | :---: | :---: | :---: |
+| **MCP** | 160 | **75.0%** | **0.0%** | **0.0%** | 85.7% | 0.02 ms |
+| **Context** | 120 | **60.0%** | **0.0%** | **0.0%** | 75.0% | 0.01 ms |
+| **Action** | 120 | **90.0%** | **0.0%** | **0.0%** | 94.7% | 0.02 ms |
 
 ---
 
@@ -215,41 +193,30 @@ jobs:
 
 ```text
 aipwn-guard/
-├── SKILL.md                  # Agent Skill definition (progressive loading)
-├── manifest.json             # Unified Skill version + SHA-256 checksums
-├── SHA256SUMS                # Standard shasum -a 256 -c verification file
-├── .claude-plugin/           # Native Claude Code plugin & marketplace manifests
-├── action.yml                # GitHub Action entrypoint (uses: AIPwn/aipwn-guard@v1)
-├── dist/index.mjs            # Zero-dependency Node 20 GitHub Action bundle
-├── scripts/                  # Offline scanner, env auditor, skill manager & helpers
-├── references/               # 11 on-demand security topic references
-├── rules/                    # Machine-readable 31 core + 3 IDE rule exports
-├── templates/                # Security report & audit checklist templates
-├── examples/                 # Paired malicious, benign & remediated Skill examples
-├── fixtures/                 # Action E2E test fixtures
-└── tests/                    # Standalone trigger, workflow & regression test suite
+├── .claude-plugin/          # Native Claude Code plugin & marketplace manifests
+├── .gitattributes           # Enforces LF line endings across macOS/Linux/Windows
+├── skills/                  # 6 modular Agent Skills (auto-discovered across harnesses)
+│   ├── aipwn-guard/         # Core skill + bundled offline engine, 11 references/, rules/, templates/
+│   ├── guard-repo-audit/    # Repository, 2-hop link & hidden Unicode audit skill
+│   ├── guard-mcp-audit/     # Offline MCP manifest & tool-poisoning audit skill
+│   ├── guard-skill-review/  # 10-point third-party Skill / Plugin review skill
+│   ├── guard-env-audit/     # Read-only personal coding-agent environment audit skill
+│   └── guard-fix-verify/    # Post-fix fingerprint diff & CI setup skill
+├── commands/                # 5 native Claude Code slash commands (/guard-*)
+├── scripts/                 # Cross-platform multi-harness installers (install.sh, install.ps1)
+├── action.yml               # Unified GitHub Action entrypoint (AIPwn/aipwn-guard@v1)
+├── dist/index.mjs           # Zero-dependency Node 20 GitHub Action bundle
+├── examples/                # Paired malicious, benign & remediated examples
+├── fixtures/                # GitHub Action E2E fixtures
+└── tests/                   # Integrity, multi-harness installer, workflow & regression tests
 ```
-
----
-
-## Security Boundary (`decision ≠ enforcement`)
-
-AIPwn Guard is a **deterministic static analysis baseline** measured transparently on AIPwn's 400-case balanced Suite B corpus ([aipwn.org/benchmarks?tab=scanners](https://aipwn.org/benchmarks?tab=scanners)):
-
-- **MCP (160 cases)**: `75.0%` recall · `0.0%` benign FPR · `0.0%` hard-negative FPR · `85.7%` F1
-- **Context (120 cases)**: `60.0%` recall · `0.0%` benign FPR · `0.0%` hard-negative FPR · `75.0%` F1
-- **Action (120 cases)**: `90.0%` recall · `0.0%` benign FPR · `0.0%` hard-negative FPR · `94.7%` F1
-
-- A clean static scan does **not** prove the absence of semantic prompt injection or novel runtime exploits.
-- Skill instructions and optional `PreToolUse` hooks can be bypassed and do **not** constitute an OS-level security boundary.
-- Always pair static scanning with OS/container sandboxing, least-privilege credentials, and human review for high-impact changes.
 
 ---
 
 ## Links & License
 
-- **Guard Product & Docs**: [https://aipwn.org/guard](https://aipwn.org/guard)
+- **Guard Overview & Docs**: [https://aipwn.org/guard](https://aipwn.org/guard)
 - **Browser Local Config Auditor (No Install)**: [https://aipwn.org/auditor](https://aipwn.org/auditor)
-- **34-Check Rule Catalog**: [https://aipwn.org/agent-security](https://aipwn.org/agent-security)
+- **34-Check Rules Catalog**: [https://aipwn.org/rules](https://aipwn.org/rules)
 - **Suite B & Suite C Benchmarks**: [https://aipwn.org/benchmarks](https://aipwn.org/benchmarks) · [https://aipwn.org/benchmarks/guard-skill](https://aipwn.org/benchmarks/guard-skill)
-- **License**: [MIT](LICENSE)
+- **Security Policy**: [SECURITY.md](SECURITY.md) · **License**: [MIT](LICENSE)

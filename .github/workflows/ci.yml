@@ -23,10 +23,10 @@ jobs:
         with:
           node-version: 22
 
-      - name: Verify SHA256SUMS across all 24 Skill files
-        run: sha256sum -c SHA256SUMS
+      - name: Verify SHA256SUMS across all 24 core Skill files
+        run: (cd skills/aipwn-guard && sha256sum -c SHA256SUMS)
 
-      - name: Run Skill trigger, workflow & regression tests
+      - name: Run Skill bundle, multi-harness installer & workflow tests
         run: node --test tests/*/*.test.mjs
 
   action-e2e:

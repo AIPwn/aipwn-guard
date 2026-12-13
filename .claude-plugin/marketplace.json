@@ -1,23 +1,36 @@
 {
-  "name": "aipwn-guard",
+  "name": "aipwn",
   "owner": {
     "name": "AIPwn",
-    "email": "hello@aipwn.org"
+    "email": "hello@aipwn.org",
+    "url": "https://aipwn.org"
   },
   "metadata": {
-    "description": "Official MIT-licensed security skills from AIPwn — Independent AI Agent Security Lab.",
-    "version": "0.4.0"
+    "description": "Independent AI Agent Security Lab — MIT-licensed defensive skill bundles and deterministic security scanners.",
+    "version": "0.5.0"
   },
   "plugins": [
     {
       "name": "aipwn-guard",
       "source": "./",
-      "description": "Offline AI Agent Security Skill (31 core detection rules + 3 IDE config checks = 34 total): audit untrusted repos, MCP manifests, installed coding-agent environments, invisible Unicode, and post-fix remediations.",
-      "version": "0.4.0",
-      "category": "security",
+      "description": "6-skill defensive security bundle + 5 slash commands + offline deterministic engine (31 core rules + 3 IDE checks = 34 total, 0.0% FPR on Suite B): audit unfamiliar repos, MCP manifests, third-party skills/hooks, hidden Unicode, local agent environments, and post-fix remediations.",
+      "version": "0.5.0",
+      "author": {
+        "name": "AIPwn",
+        "url": "https://aipwn.org"
+      },
       "homepage": "https://aipwn.org/guard",
       "repository": "https://github.com/AIPwn/aipwn-guard",
-      "license": "MIT"
+      "license": "MIT",
+      "category": "security",
+      "tags": [
+        "security",
+        "ai-agent",
+        "mcp-security",
+        "prompt-injection",
+        "coding-agent",
+        "static-analysis"
+      ]
     }
   ]
 }

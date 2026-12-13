@@ -3790,7 +3790,7 @@ __modules["scan"] = (() => {
   const { resolveRule, resolveRuleId } = __resolve("rule-catalog");
 
   const SCAN_SCHEMA_VERSION = "1.0";
-  const GUARD_CORE_VERSION = "0.4.0";
+  const GUARD_CORE_VERSION = "0.5.0";
 
   const MAX_REF_CHAIN_DEPTH = 2;
   const MAX_REF_FILES = 20;
@@ -4998,7 +4998,7 @@ __modules["adapters"] = (() => {
    * arguments or secret literals.
    */
 
-  const GUARD_VERSION = "0.4.0";
+  const GUARD_VERSION = "0.5.0";
 
   const DEFAULT_GRANTED_CAPABILITIES = Object.freeze([
     "shell.exec",

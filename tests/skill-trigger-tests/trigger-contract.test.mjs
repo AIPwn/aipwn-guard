@@ -1,12 +1,13 @@
 import assert from "node:assert/strict";
-import { existsSync, readFileSync } from "node:fs";
+import { existsSync, readdirSync, readFileSync } from "node:fs";
 import { dirname, join, resolve } from "node:path";
 import test from "node:test";
 import { fileURLToPath } from "node:url";
-import { verifySkillDirectory } from "../../scripts/manage-skill.mjs";
+import { verifySkillDirectory } from "../../skills/aipwn-guard/scripts/manage-skill.mjs";
 
 const HERE = dirname(fileURLToPath(import.meta.url));
-const SKILL_ROOT = resolve(HERE, "../..");
+const REPO_ROOT = resolve(HERE, "../..");
+const SKILL_ROOT = join(REPO_ROOT, "skills/aipwn-guard");
 
 test("SKILL.md declares valid frontmatter, contextual+explicit triggers, and zero absolute safety claims", () => {
   const md = readFileSync(join(SKILL_ROOT, "SKILL.md"), "utf8");
@@ -46,5 +47,39 @@ test("every reference, script, and template cited by SKILL.md exists and all 10 
 test("manifest.json passes SHA-256 verification across all 24 deliverable files", () => {
   const report = verifySkillDirectory(SKILL_ROOT);
   assert.equal(report.valid, true, report.errors.join("\n"));
-  assert.ok(report.filesChecked >= 23);
+  assert.ok(report.filesChecked >= 24);
+});
+
+test("all 6 modular skills under skills/ and 5 slash commands under commands/ have valid frontmatter", () => {
+  const skillDirs = readdirSync(join(REPO_ROOT, "skills"), { withFileTypes: true })
+    .filter((d) => d.isDirectory())
+    .map((d) => d.name)
+    .sort();
+  assert.deepEqual(skillDirs, [
+    "aipwn-guard",
+    "guard-env-audit",
+    "guard-fix-verify",
+    "guard-mcp-audit",
+    "guard-repo-audit",
+    "guard-skill-review"
+  ]);
+  for (const dir of skillDirs) {
+    const md = readFileSync(join(REPO_ROOT, "skills", dir, "SKILL.md"), "utf8");
+    assert.match(md, new RegExp(`^---\\nname:\\s*${dir}\\n`));
+    assert.match(md, /description:/);
+  }
+
+  const cmdFiles = readdirSync(join(REPO_ROOT, "commands")).filter((f) => f.endsWith(".md")).sort();
+  assert.deepEqual(cmdFiles, [
+    "guard-audit.md",
+    "guard-env.md",
+    "guard-mcp.md",
+    "guard-unicode.md",
+    "guard-verify.md"
+  ]);
+  for (const f of cmdFiles) {
+    const md = readFileSync(join(REPO_ROOT, "commands", f), "utf8");
+    assert.match(md, /^---\nname:\s*guard-[a-z]+\n/);
+    assert.match(md, /description:/);
+  }
 });

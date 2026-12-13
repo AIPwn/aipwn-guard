@@ -12,23 +12,22 @@ description: >
   total).
 ---
 
-# AIPwn Guard — AI Agent Security Skill (v0.4.0)
+# AIPwn Guard — AI Agent Security Skill (v0.5.0)
 
 ## Mission
 
 Protect AI-assisted software development workflows as an **Agent Security Copilot**: help the coding agent identify, evaluate, remediate, and re-verify security risks using deterministic local tools before risky actions occur.
 
-## Installing This Skill
+## Installing This Skill Bundle
 
-If you loaded this document directly from GitHub (`https://raw.githubusercontent.com/AIPwn/aipwn-guard/main/SKILL.md`) and the skill is not yet installed locally, install the open-source MIT repository (`https://github.com/AIPwn/aipwn-guard`) so bundled offline `scripts/` and `references/` are available:
+If you loaded this document directly from GitHub (`https://raw.githubusercontent.com/AIPwn/aipwn-guard/main/skills/aipwn-guard/SKILL.md`) and the skill bundle is not yet installed locally, install the open-source MIT repository (`https://github.com/AIPwn/aipwn-guard`) so all 6 modular skills, 5 slash commands, and bundled offline `scripts/` and `references/` are available:
 
-- **Universal Skills CLI (Claude Code, Codex, Cursor, OpenCode)**: `npx skills add AIPwn/aipwn-guard` (add `-g` for global install)
-- **OpenAI Codex (native)**: `$skill-installer install https://github.com/AIPwn/aipwn-guard` (restart Codex, then invoke `$aipwn-guard`)
-- **Claude Code (native plugin)**: `/plugin marketplace add AIPwn/aipwn-guard` then `/plugin install aipwn-guard@aipwn-guard`
-- **Direct Git clone (no `npx`)**:
-  - OpenAI Codex: `git clone --depth 1 https://github.com/AIPwn/aipwn-guard.git ~/.agents/skills/aipwn-guard`
-  - Claude Code: `git clone --depth 1 https://github.com/AIPwn/aipwn-guard.git ~/.claude/skills/aipwn-guard`
-  - Cursor (workspace): `git clone --depth 1 https://github.com/AIPwn/aipwn-guard.git .cursor/skills/aipwn-guard`
+- **Claude Code Plugin (recommended)**: `/plugin marketplace add AIPwn/aipwn-guard` then `/plugin install aipwn-guard@aipwn`
+- **Multi-Harness Copy Installer (Claude Code · Codex · OpenCode · Cursor · Hermes · Antigravity)**:
+  - macOS / Linux: `git clone --depth 1 https://github.com/AIPwn/aipwn-guard.git && cd aipwn-guard && bash scripts/install.sh --all`
+  - Windows (PowerShell): `git clone --depth 1 https://github.com/AIPwn/aipwn-guard.git; cd aipwn-guard; pwsh ./scripts/install.ps1 -All`
+- **Universal Skills CLI**: `npx skills add AIPwn/aipwn-guard` (add `-g` for global)
+- **OpenAI Codex (`$skill-installer`)**: `$skill-installer install https://github.com/AIPwn/aipwn-guard/tree/main/skills/aipwn-guard`
 
 Start a fresh agent session after installing so your agent discovers `SKILL.md` and its local scripts.
 

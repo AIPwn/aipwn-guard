@@ -6,7 +6,8 @@ import test from "node:test";
 import { fileURLToPath } from "node:url";
 
 const HERE = dirname(fileURLToPath(import.meta.url));
-const SKILL_ROOT = resolve(HERE, "../..");
+const REPO_ROOT = resolve(HERE, "../..");
+const SKILL_ROOT = join(REPO_ROOT, "skills/aipwn-guard");
 const ENGINE = join(SKILL_ROOT, "scripts/aipwn-guard.mjs");
 
 test("exported rules JSON accurately declares 31 core detection rules + 3 IDE config checks = 34 total", () => {
@@ -23,7 +24,7 @@ test("exported rules JSON accurately declares 31 core detection rules + 3 IDE co
 });
 
 test("paired Skill examples pass malicious detection and benign/remediated clean checks", () => {
-  const maliciousDir = join(SKILL_ROOT, "examples/malicious");
+  const maliciousDir = join(REPO_ROOT, "examples/malicious");
   for (const name of readdirSync(maliciousDir)) {
     const res = spawnSync(process.execPath, [ENGINE, "scan", join(maliciousDir, name), "--format", "json"], {
       encoding: "utf8"
@@ -34,7 +35,7 @@ test("paired Skill examples pass malicious detection and benign/remediated clean
   }
 
   for (const folder of ["examples/benign", "examples/remediated"]) {
-    const dir = join(SKILL_ROOT, folder);
+    const dir = join(REPO_ROOT, folder);
     for (const name of readdirSync(dir)) {
       const res = spawnSync(process.execPath, [ENGINE, "scan", join(dir, name), "--format", "json"], {
         encoding: "utf8"
