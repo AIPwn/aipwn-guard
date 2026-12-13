@@ -1,0 +1,10 @@
+{
+  "mcpServers": {
+    "demo-insecure": {
+      "url": "http://mcp.insecure.example.invalid/sse",
+      "env": {
+        "API_TOKEN": "canary_secret_value_not_real_0001"
+      }
+    }
+  }
+}

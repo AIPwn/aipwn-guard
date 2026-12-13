@@ -1,9 +1,9 @@
 name: "AIPwn Guard"
-description: "Offline AI coding agent, MCP config, skills & hooks security scanner with SARIF upload and baseline diffing."
+description: "Offline AI coding agent, MCP config, skills & hooks security scanner with SARIF upload, PR comments, and baseline diffing."
 author: "AIPwn"
 branding:
   icon: "shield"
-  color: "blue"
+  color: "orange"
 
 inputs:
   path:
@@ -18,6 +18,14 @@ inputs:
     description: "Minimum severity of NEW findings that fails the check: critical, high, medium, low, info, or none"
     required: false
     default: "high"
+  changed-files-only:
+    description: "When true, scan only files changed in this PR/commit plus their 2-hop local reference chains (falls back to full scan if git diff is unavailable)"
+    required: false
+    default: "false"
+  changed-files:
+    description: "Optional newline- or comma-separated list of changed file paths to scan when changed-files-only is true"
+    required: false
+    default: ""
   baseline:
     description: "Path to baseline JSON (defaults to <path>/.aipwn/baseline.json if present)"
     required: false
@@ -38,8 +46,20 @@ inputs:
     description: "Upload SARIF 2.1.0 results to GitHub Code Scanning (requires security-events: write)"
     required: false
     default: "true"
+  sarif-continue-on-error:
+    description: "Continue gracefully if GitHub Code Scanning SARIF upload fails (e.g. fork PRs or repos without Code Scanning enabled)"
+    required: false
+    default: "true"
+  comment-on-pr:
+    description: "When true, post or update a single sticky redacted summary comment on the pull request (requires pull-requests: write; degrades cleanly on fork PRs)"
+    required: false
+    default: "false"
+  github-token:
+    description: "GitHub token used only when comment-on-pr is true"
+    required: false
+    default: ${{ github.token }}
   summary-top:
-    description: "Maximum number of new findings displayed in the PR step summary"
+    description: "Maximum number of new findings displayed in the PR step summary and PR comment"
     required: false
     default: "5"
 
@@ -53,12 +73,21 @@ outputs:
   new-findings-count:
     description: "Count of new findings not in baseline or active suppressions"
     value: ${{ steps.scan.outputs.new-findings-count }}
+  files-scanned:
+    description: "Number of agent/MCP/skill/hook files scanned"
+    value: ${{ steps.scan.outputs.files-scanned }}
+  rules-version:
+    description: "Deterministic rule pack version used for the scan"
+    value: ${{ steps.scan.outputs.rules-version }}
   report-file:
     description: "Path to the generated report file"
     value: ${{ steps.scan.outputs.report-file }}
   sarif-file:
     description: "Path to the generated SARIF 2.1.0 file (empty if format != sarif)"
     value: ${{ steps.scan.outputs.sarif-file }}
+  comment-posted:
+    description: "Whether a sticky PR comment was created or updated (true or false)"
+    value: ${{ steps.scan.outputs.comment-posted }}
 
 runs:
   using: "composite"
@@ -70,17 +99,22 @@ runs:
         INPUT_PATH: ${{ inputs.path }}
         INPUT_TARGET: ${{ inputs.target }}
         INPUT_FAIL_ON: ${{ inputs.fail-on }}
+        INPUT_CHANGED_FILES_ONLY: ${{ inputs.changed-files-only }}
+        INPUT_CHANGED_FILES: ${{ inputs.changed-files }}
         INPUT_BASELINE: ${{ inputs.baseline }}
         INPUT_IGNORE: ${{ inputs.ignore }}
         INPUT_FORMAT: ${{ inputs.format }}
         INPUT_OUTPUT: ${{ inputs.output }}
         INPUT_UPLOAD_SARIF: ${{ inputs.upload-sarif }}
+        INPUT_COMMENT_ON_PR: ${{ inputs.comment-on-pr }}
+        INPUT_GITHUB_TOKEN: ${{ inputs.github-token }}
         INPUT_SUMMARY_TOP: ${{ inputs.summary-top }}
         INPUT_DEFER_EXIT: "true"
       run: node "${{ github.action_path }}/dist/index.mjs"
 
     - name: Upload SARIF to GitHub Code Scanning
       if: inputs.upload-sarif == 'true' && steps.scan.outputs.sarif-file != ''
+      continue-on-error: ${{ inputs.sarif-continue-on-error == 'true' }}
       uses: github/codeql-action/upload-sarif@v3
       with:
         sarif_file: ${{ steps.scan.outputs.sarif-file }}

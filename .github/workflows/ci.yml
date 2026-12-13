@@ -1,0 +1,141 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  e2e-self-test:
+    name: Action End-to-End Self-Test
+    runs-on: ubuntu-24.04
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: 1. Clean benign fixture passes (exit 0 + valid SARIF 2.1.0)
+        id: benign
+        uses: ./
+        with:
+          path: "fixtures/benign"
+          fail-on: "high"
+          format: "sarif"
+          output: "benign.sarif"
+          upload-sarif: "false"
+
+      - name: Verify benign outputs & SARIF schema
+        shell: bash
+        run: |
+          test "${{ steps.benign.outputs.exit-code }}" = "0"
+          test "${{ steps.benign.outputs.new-findings-count }}" = "0"
+          node -e 'const s = JSON.parse(require("fs").readFileSync("benign.sarif", "utf8")); if (s.version !== "2.1.0") process.exit(1);'
+
+      - name: 2. Malicious fixture detects Unicode, MCP, secret & 2-hop ref chain (fail-on=none to inspect)
+        id: malicious_inspect
+        uses: ./
+        with:
+          path: "fixtures/malicious"
+          fail-on: "none"
+          format: "sarif"
+          output: "malicious.sarif"
+          upload-sarif: "false"
+
+      - name: Verify findings & zero secret leakage in SARIF
+        shell: bash
+        run: |
+          node -e '
+            const fs = require("fs");
+            const raw = fs.readFileSync("malicious.sarif", "utf8");
+            if (raw.includes("canary_secret_value_not_real_0001")) {
+              throw new Error("Raw canary secret leaked into SARIF!");
+            }
+            const sarif = JSON.parse(raw);
+            const results = sarif.runs[0].results;
+            const ids = new Set(results.map((r) => r.ruleId));
+            for (const req of ["AIPWN-PI-004", "AIPWN-MCP-001", "AIPWN-SEC-001"]) {
+              if (!ids.has(req)) throw new Error(`Missing expected rule ${req}; saw ${[...ids].join(", ")}`);
+            }
+            const uris = new Set(results.map((r) => r.locations?.[0]?.physicalLocation?.artifactLocation?.uri));
+            if (!uris.has("docs/setup.md")) {
+              throw new Error(`Expected 2-hop reference chain finding in docs/setup.md; saw ${[...uris].join(", ")}`);
+            }
+            console.log("Verified rules:", [...ids].join(", "), "uris:", [...uris].join(", "));
+          '
+
+      - name: 3. Malicious fixture blocks CI when fail-on=high
+        id: malicious_block
+        continue-on-error: true
+        uses: ./
+        with:
+          path: "fixtures/malicious"
+          fail-on: "high"
+          upload-sarif: "false"
+
+      - name: Confirm fail-on=high actually failed the step
+        shell: bash
+        run: |
+          test "${{ steps.malicious_block.outcome }}" = "failure"
+          test "${{ steps.malicious_block.outputs.exit-code }}" = "1"
+
+      - name: 4. Baselined fixture suppresses legacy findings and passes (exit 0)
+        id: baselined
+        uses: ./
+        with:
+          path: "fixtures/baselined"
+          fail-on: "high"
+          upload-sarif: "false"
+
+      - name: Verify baseline diff outputs
+        shell: bash
+        run: |
+          test "${{ steps.baselined.outputs.exit-code }}" = "0"
+          test "${{ steps.baselined.outputs.new-findings-count }}" = "0"
+
+      - name: 5. Changed-files-only ignores untouched dirty files when only benign file changed
+        id: changed_clean
+        uses: ./
+        with:
+          path: "fixtures"
+          changed-files-only: "true"
+          changed-files: "fixtures/benign/CLAUDE.md"
+          fail-on: "high"
+          upload-sarif: "false"
+
+      - name: Verify changed-files-only clean pass
+        shell: bash
+        run: |
+          test "${{ steps.changed_clean.outputs.exit-code }}" = "0"
+          test "${{ steps.changed_clean.outputs.new-findings-count }}" = "0"
+          test "${{ steps.changed_clean.outputs.files-scanned }}" = "1"
+
+      - name: 6. Changed-files-only follows 2-hop reference chain from changed CLAUDE.md
+        id: changed_ref
+        uses: ./
+        with:
+          path: "fixtures/malicious"
+          changed-files-only: "true"
+          changed-files: "fixtures/malicious/CLAUDE.md"
+          fail-on: "none"
+          format: "json"
+          output: "changed-ref.json"
+          upload-sarif: "false"
+
+      - name: Verify changed-files-only caught docs/setup.md
+        shell: bash
+        run: |
+          node -e '
+            const r = JSON.parse(require("fs").readFileSync("changed-ref.json", "utf8"));
+            if (!r.findings.some((f) => f.path === "docs/setup.md")) {
+              throw new Error("Expected 2-hop finding in docs/setup.md");
+            }
+            if (r.findings.some((f) => f.path === ".mcp.json")) {
+              throw new Error("Untouched .mcp.json should not be scanned in changed-files-only mode");
+            }
+          '
