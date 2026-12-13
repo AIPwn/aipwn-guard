@@ -16,25 +16,38 @@ Install **AIPwn Guard** (`v0.3.0`, rule pack `det-rules-2026-12-13.1`, **31 core
 
 ---
 
-## 1. Install as an AI Coding Agent Skill (No npm Required)
+## 1. Install as an AI Coding Agent Skill
 
-### Claude Code / Codex / Cursor (SHA-256 Verified Offline Manager)
+### Option A — Markdown URL (Paste Directly to Your Agent)
 
-```bash
-git clone --depth 1 https://github.com/AIPwn/aipwn-guard.git /tmp/aipwn-guard
+Works with **Claude Code**, **OpenAI Codex**, **Cursor**, **OpenClaw**, and any agent that reads `SKILL.md`:
 
-# Install into Claude Code (~/.claude/skills/aipwn-guard)
-# Also supports: --agent codex | cursor | all
-node /tmp/aipwn-guard/scripts/manage-skill.mjs install --agent claude
-
-# Verify SHA-256 integrity of all 23 installed Skill files against manifest.json
-node ~/.claude/skills/aipwn-guard/scripts/manage-skill.mjs verify --agent claude
+```text
+Read https://aipwn.org/skill.md and follow the instructions to install AIPwn Guard.
 ```
 
-### Or via Skills CLI
+Direct raw Markdown URL: **[https://aipwn.org/skill.md](https://aipwn.org/skill.md)**
+
+### Option B — One-Line Skills CLI (Recommended)
 
 ```bash
+# Auto-detect active coding agent (project scope; add -g for global)
 npx skills add AIPwn/aipwn-guard
+
+# Or target a specific agent
+npx skills add AIPwn/aipwn-guard -a claude-code -g
+npx skills add AIPwn/aipwn-guard -a codex -g
+npx skills add AIPwn/aipwn-guard -a cursor
+```
+
+### Option C — Direct Git Clone + Optional SHA-256 Check (Zero `npx`)
+
+```bash
+# Claude Code (global) · Codex (~/.agents/skills/aipwn-guard) · Cursor (.cursor/skills/aipwn-guard)
+git clone --depth 1 https://github.com/AIPwn/aipwn-guard.git ~/.claude/skills/aipwn-guard
+
+# Optional: verify SHA-256 checksums of all 23 Skill files
+(cd ~/.claude/skills/aipwn-guard && shasum -a 256 -c SHA256SUMS)
 ```
 
 ### Standalone Offline Commands (Included with the Skill)

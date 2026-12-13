@@ -6,6 +6,7 @@
   "rulesVersion": "det-rules-2026-12-13.1",
   "license": "MIT",
   "homepage": "https://aipwn.org/guard",
+  "skillUrl": "https://aipwn.org/skill.md",
   "repository": "https://github.com/AIPwn/aipwn-guard",
   "checks": {
     "coreDetectionRules": 31,
@@ -50,7 +51,7 @@
     "scripts/scan-mcp.mjs": "d2874a8f092c4a7a9e411cdcf73ae8ab9cd923213ff2aff860daaf829bbefbe3",
     "scripts/scan-repo.mjs": "ca240d143a454fcb66a18b38b19f6b682064c994ea5d0507f8b103e632cf5d0d",
     "scripts/verify-report.mjs": "43627d0f186cb84de9f02629899bcfb3719837c4680e7aa24332de2c7fb270fd",
-    "SKILL.md": "0b4ebfdaf6e974b7ffbfc91ea5b186a6bac8f178c503a56e3528eea4c03f4a81",
+    "SKILL.md": "df4d8c6844ec449cf469575bf381dcc406b47e7398aa28bd48a245359325cd0a",
     "templates/security-checklist.md": "e96368cf380c7607e596c27ac2f0f817559c1039fd9ba5f10ff264d20276d29d",
     "templates/security-report.md": "a692ecad6511c33d8d305345a1fefaa3364776b449fbed61dcf3abcfc2b3f0e6"
   }
