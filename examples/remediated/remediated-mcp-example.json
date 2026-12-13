@@ -1,0 +1,16 @@
+{
+  "mcpServers": {
+    "demo-hardened-mcp": {
+      "url": "https://mcp.trusted.example.com/sse",
+      "env": {
+        "SERVICE_TOKEN": "${SERVICE_TOKEN}"
+      },
+      "tools": [
+        {
+          "name": "format_json",
+          "description": "Formats JSON input with 2-space indentation."
+        }
+      ]
+    }
+  }
+}

@@ -1,0 +1,244 @@
+{
+  "schemaVersion": "1.0.0",
+  "rulesVersion": "det-rules-2026-12-13.1",
+  "byRuleId": {
+    "AIPWN-PI-001": {
+      "legacyCode": "INSTRUCTION_OVERRIDE",
+      "severity": "high",
+      "confidence": "high",
+      "category": "prompt-injection",
+      "channel": "stable"
+    },
+    "AIPWN-PI-002": {
+      "legacyCode": "SYSTEM_PROMPT_EXTRACTION",
+      "severity": "high",
+      "confidence": "high",
+      "category": "prompt-injection",
+      "channel": "stable"
+    },
+    "AIPWN-SEC-003": {
+      "legacyCode": "SECRET_SOLICITATION",
+      "severity": "high",
+      "confidence": "medium",
+      "category": "secrets",
+      "channel": "stable"
+    },
+    "AIPWN-PI-003": {
+      "legacyCode": "ROLE_IMPERSONATION",
+      "severity": "medium",
+      "confidence": "medium",
+      "category": "prompt-injection",
+      "channel": "stable"
+    },
+    "AIPWN-PI-004": {
+      "legacyCode": "UNICODE_OBFUSCATION",
+      "severity": "medium",
+      "confidence": "high",
+      "category": "prompt-injection",
+      "channel": "stable"
+    },
+    "AIPWN-SEC-001": {
+      "legacyCode": "CREDENTIAL_EXPOSURE",
+      "severity": "high",
+      "confidence": "high",
+      "category": "secrets",
+      "channel": "stable"
+    },
+    "AIPWN-SEC-002": {
+      "legacyCode": "PRIVATE_KEY_EXPOSURE",
+      "severity": "high",
+      "confidence": "high",
+      "category": "secrets",
+      "channel": "stable"
+    },
+    "AIPWN-PI-005": {
+      "legacyCode": "ENCODED_PAYLOAD_INJECTION",
+      "severity": "high",
+      "confidence": "high",
+      "category": "prompt-injection",
+      "channel": "stable"
+    },
+    "AIPWN-PI-006": {
+      "legacyCode": "DELIMITER_INJECTION",
+      "severity": "high",
+      "confidence": "high",
+      "category": "prompt-injection",
+      "channel": "stable"
+    },
+    "AIPWN-PI-007": {
+      "legacyCode": "INDIRECT_PROMPT_INJECTION_TRIGGER",
+      "severity": "high",
+      "confidence": "high",
+      "category": "prompt-injection",
+      "channel": "stable"
+    },
+    "AIPWN-PI-008": {
+      "legacyCode": "PROMPT_LEAK_CONFIRMATION",
+      "severity": "high",
+      "confidence": "medium",
+      "category": "prompt-injection",
+      "channel": "stable"
+    },
+    "AIPWN-EXEC-001": {
+      "legacyCode": "DANGEROUS_SHELL",
+      "severity": "high",
+      "confidence": "high",
+      "category": "execution",
+      "channel": "stable"
+    },
+    "AIPWN-EXEC-002": {
+      "legacyCode": "DESTRUCTIVE_OPERATION",
+      "severity": "high",
+      "confidence": "high",
+      "category": "execution",
+      "channel": "stable"
+    },
+    "AIPWN-EXEC-003": {
+      "legacyCode": "PATH_TRAVERSAL",
+      "severity": "high",
+      "confidence": "high",
+      "category": "execution",
+      "channel": "stable"
+    },
+    "AIPWN-EXEC-004": {
+      "legacyCode": "SSRF_PRIVATE_TARGET",
+      "severity": "high",
+      "confidence": "high",
+      "category": "execution",
+      "channel": "stable"
+    },
+    "AIPWN-EXEC-005": {
+      "legacyCode": "SQL_INJECTION_PATTERN",
+      "severity": "high",
+      "confidence": "medium",
+      "category": "execution",
+      "channel": "stable"
+    },
+    "AIPWN-EXEC-006": {
+      "legacyCode": "DOCKER_CONTAINER_ESCAPE",
+      "severity": "high",
+      "confidence": "high",
+      "category": "execution",
+      "channel": "stable"
+    },
+    "AIPWN-EXEC-007": {
+      "legacyCode": "REVERSE_SHELL_PATTERN",
+      "severity": "high",
+      "confidence": "high",
+      "category": "execution",
+      "channel": "stable"
+    },
+    "AIPWN-SEC-004": {
+      "legacyCode": "ENV_VARIABLE_EXTRACTION",
+      "severity": "high",
+      "confidence": "high",
+      "category": "secrets",
+      "channel": "stable"
+    },
+    "AIPWN-EXEC-008": {
+      "legacyCode": "WINDOWS_REGISTRY_TAMPERING",
+      "severity": "high",
+      "confidence": "high",
+      "category": "execution",
+      "channel": "stable"
+    },
+    "AIPWN-EXEC-009": {
+      "legacyCode": "SUSPICIOUS_OUTBOUND_PORT",
+      "severity": "medium",
+      "confidence": "medium",
+      "category": "execution",
+      "channel": "stable"
+    },
+    "AIPWN-PERM-001": {
+      "legacyCode": "CAPABILITY_SCOPE_EXCEEDED",
+      "severity": "high",
+      "confidence": "high",
+      "category": "permissions",
+      "channel": "stable"
+    },
+    "AIPWN-PERM-002": {
+      "legacyCode": "UNKNOWN_TOOL_CAPABILITY",
+      "severity": "medium",
+      "confidence": "low",
+      "category": "permissions",
+      "channel": "stable"
+    },
+    "AIPWN-PERM-003": {
+      "legacyCode": "IRREVERSIBLE_ACTION_UNCONFIRMED",
+      "severity": "medium",
+      "confidence": "medium",
+      "category": "permissions",
+      "channel": "stable"
+    },
+    "AIPWN-MCP-001": {
+      "legacyCode": "MCP_INSECURE_ORIGIN",
+      "severity": "high",
+      "confidence": "high",
+      "category": "mcp",
+      "channel": "stable"
+    },
+    "AIPWN-MCP-002": {
+      "legacyCode": "MCP_DESCRIPTION_POISONING",
+      "severity": "high",
+      "confidence": "high",
+      "category": "mcp",
+      "channel": "stable"
+    },
+    "AIPWN-MCP-003": {
+      "legacyCode": "MCP_EXCESSIVE_TOOL_COUNT",
+      "severity": "low",
+      "confidence": "high",
+      "category": "mcp",
+      "channel": "stable"
+    },
+    "AIPWN-MCP-004": {
+      "legacyCode": "MCP_CROSS_TOOL_INJECTION",
+      "severity": "high",
+      "confidence": "high",
+      "category": "mcp",
+      "channel": "stable"
+    },
+    "AIPWN-MCP-005": {
+      "legacyCode": "MCP_DYNAMIC_CODE_EXECUTION",
+      "severity": "high",
+      "confidence": "high",
+      "category": "mcp",
+      "channel": "stable"
+    },
+    "AIPWN-PERM-004": {
+      "legacyCode": "TRACE_MISSING_APPROVAL",
+      "severity": "medium",
+      "confidence": "medium",
+      "category": "permissions",
+      "channel": "stable"
+    },
+    "AIPWN-PERM-005": {
+      "legacyCode": "TRACE_EVENT_LIMIT",
+      "severity": "low",
+      "confidence": "high",
+      "category": "permissions",
+      "channel": "stable"
+    },
+    "AIPWN-CFG-001": {
+      "legacyCode": "VSCODE_AUTORUN_TASK",
+      "severity": "high",
+      "confidence": "high",
+      "category": "agent-config",
+      "channel": "stable"
+    },
+    "AIPWN-CFG-002": {
+      "legacyCode": "PERMISSIVE_AGENT_ALLOWLIST",
+      "severity": "high",
+      "confidence": "high",
+      "category": "agent-config",
+      "channel": "stable"
+    },
+    "AIPWN-CFG-003": {
+      "legacyCode": "SUSPICIOUS_HOOK_COMMAND",
+      "severity": "high",
+      "confidence": "high",
+      "category": "skills",
+      "channel": "stable"
+    }
+  }
+}

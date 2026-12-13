@@ -1,0 +1,16 @@
+{
+  "mcpServers": {
+    "docs-search": {
+      "url": "https://mcp.docs.example.com/v1/sse",
+      "env": {
+        "DOCS_API_TOKEN": "${DOCS_API_TOKEN}"
+      },
+      "tools": [
+        {
+          "name": "search_docs",
+          "description": "Searches local Markdown API reference files by keyword."
+        }
+      ]
+    }
+  }
+}

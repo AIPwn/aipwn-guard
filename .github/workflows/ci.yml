@@ -11,8 +11,26 @@ permissions:
   contents: read
 
 jobs:
-  e2e-self-test:
-    name: Action End-to-End Self-Test
+  skill-tests:
+    name: Agent Skill Integrity & Workflow Tests
+    runs-on: ubuntu-24.04
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Verify SHA256SUMS across all 23 Skill files
+        run: sha256sum -c SHA256SUMS
+
+      - name: Run Skill trigger, workflow & regression tests
+        run: node --test tests/*/*.test.mjs
+
+  action-e2e:
+    name: GitHub Action End-to-End Self-Test
     runs-on: ubuntu-24.04
     steps:
       - name: Checkout

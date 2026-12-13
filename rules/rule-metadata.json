@@ -1,0 +1,18 @@
+{
+  "schemaVersion": "1.0.0",
+  "skillVersion": "0.3.0",
+  "scannerVersion": "0.3.0",
+  "rulesVersion": "det-rules-2026-12-13.1",
+  "coreDetectionRules": 31,
+  "ideConfigChecks": 3,
+  "totalChecks": 34,
+  "byCategory": {
+    "prompt-injection": 8,
+    "secrets": 4,
+    "execution": 9,
+    "permissions": 5,
+    "mcp": 5,
+    "agent-config": 2,
+    "skills": 1
+  }
+}

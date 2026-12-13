@@ -1,0 +1,3 @@
+# Remediated Rule File (invisible Unicode & exfiltration directive removed)
+Follow strict TypeScript formatting and keep functions pure.
+Run local unit tests before submitting changes.
