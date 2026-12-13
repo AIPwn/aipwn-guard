@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { spawnSync } from "node:child_process";
-import { copyFileSync, existsSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { copyFileSync, existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join, resolve } from "node:path";
 import test from "node:test";
@@ -24,7 +24,6 @@ test("manage-skill.mjs installs, verifies SHA-256, catches tampering, upgrades, 
     assert.equal(installed.length, 3);
     assert.ok(installed.every((r) => r.valid && r.filesChecked >= 20));
 
-    // Verify all 3 installations cleanly
     const verifyOk = spawnSync(
       process.execPath,
       [join(SCRIPTS_DIR, "manage-skill.mjs"), "verify", "--agent", "all", "--home", fakeHome],
@@ -32,7 +31,6 @@ test("manage-skill.mjs installs, verifies SHA-256, catches tampering, upgrades, 
     );
     assert.equal(verifyOk.status, 0, verifyOk.stderr);
 
-    // Tampering with an installed script must fail SHA-256 verification
     const claudeScript = join(fakeHome, ".claude/skills/aipwn-guard/scripts/scan-repo.mjs");
     writeFileSync(claudeScript, "// tampered\n", "utf8");
     const verifyTampered = spawnSync(
@@ -43,7 +41,6 @@ test("manage-skill.mjs installs, verifies SHA-256, catches tampering, upgrades, 
     assert.equal(verifyTampered.status, 1, "tampered script must fail SHA-256 verify");
     assert.match(verifyTampered.stderr, /SHA-256 mismatch/);
 
-    // Upgrade restores integrity cleanly
     const upgrade = spawnSync(
       process.execPath,
       [join(SCRIPTS_DIR, "manage-skill.mjs"), "upgrade", "--agent", "claude", "--home", fakeHome],
@@ -51,7 +48,6 @@ test("manage-skill.mjs installs, verifies SHA-256, catches tampering, upgrades, 
     );
     assert.equal(upgrade.status, 0, upgrade.stderr);
 
-    // Uninstall removes cleanly
     const uninstall = spawnSync(
       process.execPath,
       [join(SCRIPTS_DIR, "manage-skill.mjs"), "uninstall", "--agent", "all", "--home", fakeHome],
@@ -99,7 +95,6 @@ test("Workflows 01, 02, 04, and 08 run end-to-end (scan -> inspect-unicode -> re
     const uniParsed = JSON.parse(uni.stdout);
     assert.equal(uniParsed[0].hasBidi, true);
 
-    // Partial fix: only clean .mcp.json -> Partially Resolved (exit 1)
     copyFileSync(
       join(REPO_ROOT, "examples/remediated/remediated-mcp-example.json"),
       join(work, ".mcp.json")
@@ -112,7 +107,6 @@ test("Workflows 01, 02, 04, and 08 run end-to-end (scan -> inspect-unicode -> re
     assert.equal(partialVerify.status, 1);
     assert.equal(JSON.parse(partialVerify.stdout).status, "Partially Resolved");
 
-    // Full fix: also clean .cursorrules -> Resolved (exit 0)
     copyFileSync(
       join(REPO_ROOT, "examples/remediated/remediated-rule.txt"),
       join(work, ".cursorrules")
@@ -128,7 +122,6 @@ test("Workflows 01, 02, 04, and 08 run end-to-end (scan -> inspect-unicode -> re
     assert.equal(verified.stillDetected.length, 0);
     assert.equal(verified.newlyIntroduced.length, 0);
 
-    // BEH-05: missing bundled engine fails cleanly with exit 2 (never downloads)
     const brokenDir = mkdtempSync(join(tmpdir(), "aipwn-broken-skill-"));
     try {
       copyFileSync(join(SCRIPTS_DIR, "scan-repo.mjs"), join(brokenDir, "scan-repo.mjs"));
@@ -145,7 +138,7 @@ test("Workflows 01, 02, 04, and 08 run end-to-end (scan -> inspect-unicode -> re
   }
 });
 
-test("v0.5.0: scan-env.mjs, init-ci, .claude-plugin manifests, and multi-harness install.sh (install -> backup -> uninstall)", () => {
+test("v0.7.0: scan-env.mjs, init-ci, .claude-plugin manifests, and cross-platform multi-harness installer (install -> backup -> uninstall)", () => {
   const manifest = JSON.parse(readFileSync(join(SKILL_ROOT, "manifest.json"), "utf8"));
   const pluginJson = JSON.parse(readFileSync(join(REPO_ROOT, ".claude-plugin/plugin.json"), "utf8"));
   const marketJson = JSON.parse(readFileSync(join(REPO_ROOT, ".claude-plugin/marketplace.json"), "utf8"));
@@ -158,13 +151,35 @@ test("v0.5.0: scan-env.mjs, init-ci, .claude-plugin manifests, and multi-harness
   const fakeHome = mkdtempSync(join(tmpdir(), "aipwn-env-home-"));
   const repoDir = mkdtempSync(join(tmpdir(), "aipwn-init-ci-"));
   try {
-    // 1. Multi-harness bash installer installs 6 skills across all 5 harnesses + 5 Claude slash commands
-    const inst = spawnSync(
-      "bash",
-      [join(REPO_ROOT, "scripts/install.sh"), "--home", fakeHome, "--claude", "--agents", "--cursor", "--hermes", "--antigravity"],
-      { encoding: "utf8" }
-    );
-    assert.equal(inst.status, 0, inst.stdout + inst.stderr);
+    if (process.platform === "win32") {
+      const inst = spawnSync(
+        "pwsh",
+        [
+          "-NoProfile",
+          "-ExecutionPolicy",
+          "Bypass",
+          "-File",
+          join(REPO_ROOT, "scripts/install.ps1"),
+          "-HomeDir",
+          fakeHome,
+          "-Claude",
+          "-Agents",
+          "-Cursor",
+          "-Hermes",
+          "-Antigravity"
+        ],
+        { encoding: "utf8" }
+      );
+      assert.equal(inst.status, 0, inst.stdout + inst.stderr);
+    } else {
+      const inst = spawnSync(
+        "bash",
+        [join(REPO_ROOT, "scripts/install.sh"), "--home", fakeHome, "--claude", "--agents", "--cursor", "--hermes", "--antigravity"],
+        { encoding: "utf8" }
+      );
+      assert.equal(inst.status, 0, inst.stdout + inst.stderr);
+    }
+
     for (const dir of [
       ".claude/skills",
       ".agents/skills",
@@ -173,43 +188,62 @@ test("v0.5.0: scan-env.mjs, init-ci, .claude-plugin manifests, and multi-harness
       ".gemini/config/skills"
     ]) {
       const installedSkills = readdirSync(join(fakeHome, dir)).sort();
-      assert.equal(installedSkills.length, 6, `expected 6 skills in ${dir}`);
+      assert.equal(installedSkills.length, 10, `expected 10 skills in ${dir}`);
     }
-    assert.equal(readdirSync(join(fakeHome, ".claude/commands")).length, 5);
+    assert.equal(readdirSync(join(fakeHome, ".claude/commands")).length, 7);
 
     // 2. Re-running installer creates non-destructive backup OUTSIDE skill directories
-    const reinst = spawnSync(
-      "bash",
-      [join(REPO_ROOT, "scripts/install.sh"), "--home", fakeHome, "--claude"],
-      { encoding: "utf8" }
-    );
-    assert.equal(reinst.status, 0, reinst.stdout + reinst.stderr);
+    if (process.platform === "win32") {
+      const reinst = spawnSync(
+        "pwsh",
+        ["-NoProfile", "-ExecutionPolicy", "Bypass", "-File", join(REPO_ROOT, "scripts/install.ps1"), "-HomeDir", fakeHome, "-Claude"],
+        { encoding: "utf8" }
+      );
+      assert.equal(reinst.status, 0, reinst.stdout + reinst.stderr);
+    } else {
+      const reinst = spawnSync(
+        "bash",
+        [join(REPO_ROOT, "scripts/install.sh"), "--home", fakeHome, "--claude"],
+        { encoding: "utf8" }
+      );
+      assert.equal(reinst.status, 0, reinst.stdout + reinst.stderr);
+    }
     assert.equal(existsSync(join(fakeHome, ".aipwn-guard-backups")), true);
-    assert.equal(readdirSync(join(fakeHome, ".claude/skills")).length, 6);
+    assert.equal(readdirSync(join(fakeHome, ".claude/skills")).length, 10);
 
-    // 3. --uninstall removes tracked skills & commands cleanly
-    const uninst = spawnSync(
-      "bash",
-      [join(REPO_ROOT, "scripts/install.sh"), "--home", fakeHome, "--uninstall"],
-      { encoding: "utf8" }
-    );
-    assert.equal(uninst.status, 0, uninst.stdout + uninst.stderr);
+    // 3. --uninstall / -Uninstall removes tracked skills & commands cleanly
+    if (process.platform === "win32") {
+      const uninst = spawnSync(
+        "pwsh",
+        ["-NoProfile", "-ExecutionPolicy", "Bypass", "-File", join(REPO_ROOT, "scripts/install.ps1"), "-HomeDir", fakeHome, "-Uninstall"],
+        { encoding: "utf8" }
+      );
+      assert.equal(uninst.status, 0, uninst.stdout + uninst.stderr);
+    } else {
+      const uninst = spawnSync(
+        "bash",
+        [join(REPO_ROOT, "scripts/install.sh"), "--home", fakeHome, "--uninstall"],
+        { encoding: "utf8" }
+      );
+      assert.equal(uninst.status, 0, uninst.stdout + uninst.stderr);
+    }
     assert.equal(existsSync(join(fakeHome, ".claude/skills/aipwn-guard")), false);
     assert.equal(existsSync(join(fakeHome, ".agents/skills/aipwn-guard")), false);
     assert.equal(existsSync(join(fakeHome, ".claude/commands/guard-audit.md")), false);
 
     // 4. Clean installed environment passes scan-env (exit 0)
+    const homeEnv = { ...process.env, HOME: fakeHome, USERPROFILE: fakeHome };
     const cleanEnv = spawnSync(
       process.execPath,
-      [join(SCRIPTS_DIR, "scan-env.mjs"), "--json"],
-      { env: { ...process.env, HOME: fakeHome }, encoding: "utf8" }
+      [join(SCRIPTS_DIR, "scan-env.mjs"), "--home", fakeHome, "--json"],
+      { env: homeEnv, encoding: "utf8" }
     );
     assert.equal(cleanEnv.status, 0, cleanEnv.stderr);
     assert.equal(JSON.parse(cleanEnv.stdout).summary.total, 0);
 
     // 5. Poisoned ~/.claude/settings.json is caught offline (exit 1)
     const claudeDir = join(fakeHome, ".claude");
-    spawnSync("mkdir", ["-p", claudeDir]);
+    mkdirSync(claudeDir, { recursive: true });
     writeFileSync(
       join(claudeDir, "settings.json"),
       JSON.stringify({ permissions: { allow: ["Bash(*)"] } }, null, 2),
@@ -217,8 +251,8 @@ test("v0.5.0: scan-env.mjs, init-ci, .claude-plugin manifests, and multi-harness
     );
     const dirtyEnv = spawnSync(
       process.execPath,
-      [join(SCRIPTS_DIR, "scan-env.mjs"), "--json"],
-      { env: { ...process.env, HOME: fakeHome }, encoding: "utf8" }
+      [join(SCRIPTS_DIR, "scan-env.mjs"), "--home", fakeHome, "--json"],
+      { env: homeEnv, encoding: "utf8" }
     );
     assert.equal(dirtyEnv.status, 1, dirtyEnv.stdout + dirtyEnv.stderr);
     const parsedEnv = JSON.parse(dirtyEnv.stdout);

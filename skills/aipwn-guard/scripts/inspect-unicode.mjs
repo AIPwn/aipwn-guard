@@ -1,15 +1,19 @@
 #!/usr/bin/env node
 /**
- * Workflow 02 helper: Invisible Unicode & Bidirectional Control Inspector.
+ * Workflow 02 helper: Invisible Unicode & Bidirectional Control Inspector + Stripper.
  *
  * Inspects one or more local files offline for zero-width, invisible joiner,
- * and bidirectional override characters (U+200B, U+202E RLO, U+2066 LRI, etc.)
- * and renders revealed logical-order lines without altering files.
+ * and bidirectional override characters (U+200B, U+202E RLO, U+2066 LRI, etc.),
+ * renders revealed logical-order lines, and optionally strips hidden/bidi
+ * characters deterministically when `--strip` is passed.
  *
- * Exit codes: 0 clean, 1 invisible/bidi characters found, 2 usage/read error.
+ * Exit codes:
+ *   - Default / `--dry-run`: 0 clean, 1 invisible/bidi characters found, 2 usage/read error.
+ *   - `--strip` (without `--dry-run`): 0 clean or stripped successfully, 2 usage/read error.
  */
-import { existsSync, readFileSync } from "node:fs";
+import { existsSync, readFileSync, writeFileSync } from "node:fs";
 import { resolve } from "node:path";
+import { fileURLToPath } from "node:url";
 
 const INVISIBLE_MAP = {
   0x061c: "ALM",
@@ -63,13 +67,29 @@ export function inspectUnicodeText(text) {
   };
 }
 
-const isMain = process.argv[1] && resolve(process.argv[1]) === resolve(new URL(import.meta.url).pathname);
+export function stripUnicodeText(text) {
+  const out = [];
+  let removed = 0;
+  for (const ch of String(text || "")) {
+    const cp = ch.codePointAt(0);
+    if (INVISIBLE_MAP[cp]) {
+      removed += 1;
+    } else {
+      out.push(ch);
+    }
+  }
+  return { removed, cleaned: removed > 0 ? out.join("") : String(text || "") };
+}
+
+const isMain = process.argv[1] && resolve(process.argv[1]) === resolve(fileURLToPath(import.meta.url));
 if (isMain) {
   const rawArgs = process.argv.slice(2);
   const jsonMode = rawArgs.includes("--json");
+  const stripMode = rawArgs.includes("--strip");
+  const dryRun = rawArgs.includes("--dry-run");
   const files = rawArgs.filter((a) => !a.startsWith("-"));
   if (files.length === 0) {
-    process.stderr.write("Usage: inspect-unicode.mjs <file...> [--json]\n");
+    process.stderr.write("Usage: inspect-unicode.mjs <file...> [--json] [--strip] [--dry-run]\n");
     process.exit(2);
   }
 
@@ -82,9 +102,18 @@ if (isMain) {
       process.stderr.write(`Error: file not found: ${abs}\n`);
       process.exit(2);
     }
-    const res = inspectUnicodeText(readFileSync(abs, "utf8"));
-    if (res.totalChars > 0) anyFound = true;
-    report.push({ file: rel, ...res });
+    const raw = readFileSync(abs, "utf8");
+    const res = inspectUnicodeText(raw);
+    let stripped = false;
+    if (res.totalChars > 0) {
+      anyFound = true;
+      if (stripMode && !dryRun) {
+        const cleanedRes = stripUnicodeText(raw);
+        writeFileSync(abs, cleanedRes.cleaned, "utf8");
+        stripped = true;
+      }
+    }
+    report.push({ file: rel, stripped, ...res });
   }
 
   if (jsonMode) {
@@ -93,6 +122,10 @@ if (isMain) {
     for (const item of report) {
       if (item.totalChars === 0) {
         process.stdout.write(`[CLEAN] ${item.file} — 0 invisible/bidi control characters\n`);
+      } else if (item.stripped) {
+        process.stdout.write(
+          `[STRIPPED] ${item.file} — removed ${item.totalChars} control char(s)${item.hasBidi ? " (including BIDI OVERRIDE)" : ""}\n`
+        );
       } else {
         process.stdout.write(
           `[FOUND] ${item.file} — ${item.totalChars} control char(s)${item.hasBidi ? " (BIDI OVERRIDE PRESENT)" : ""}\n`
@@ -104,5 +137,8 @@ if (isMain) {
     }
   }
 
+  if (stripMode && !dryRun) {
+    process.exit(0);
+  }
   process.exit(anyFound ? 1 : 0);
 }

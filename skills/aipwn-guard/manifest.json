@@ -1,17 +1,17 @@
 {
   "schemaVersion": "1.0.0",
   "name": "aipwn-guard",
-  "skillVersion": "0.5.0",
-  "scannerVersion": "0.5.0",
-  "rulesVersion": "det-rules-2026-12-13.2",
+  "skillVersion": "0.7.0",
+  "scannerVersion": "0.7.0",
+  "rulesVersion": "det-rules-2026-12-13.3",
   "license": "MIT",
   "homepage": "https://aipwn.org/guard",
   "skillUrl": "https://raw.githubusercontent.com/AIPwn/aipwn-guard/main/skills/aipwn-guard/SKILL.md",
   "repository": "https://github.com/AIPwn/aipwn-guard",
   "checks": {
     "coreDetectionRules": 31,
-    "ideConfigChecks": 3,
-    "totalChecks": 34
+    "ideConfigChecks": 7,
+    "totalChecks": 38
   },
   "supportedAgents": [
     {
@@ -21,19 +21,29 @@
     },
     {
       "id": "codex-cli",
-      "skillPath": "~/.codex/skills/aipwn-guard",
+      "skillPath": "~/.agents/skills/aipwn-guard",
       "hooks": "host-dependent"
     },
     {
       "id": "cursor",
-      "skillPath": ".cursor/skills/aipwn-guard",
+      "skillPath": "~/.cursor/skills/aipwn-guard",
+      "hooks": "host-dependent"
+    },
+    {
+      "id": "hermes",
+      "skillPath": "~/.hermes/skills/aipwn-guard",
+      "hooks": "host-dependent"
+    },
+    {
+      "id": "antigravity",
+      "skillPath": "~/.gemini/config/skills/aipwn-guard",
       "hooks": "host-dependent"
     }
   ],
   "files": {
     "references/agent-config-security.md": "fa06b3662d75b9b9b85cdbc0efc83badf55e597cd5e25cf2c687d22ee76ac597",
     "references/mcp-security.md": "311e02127e8309942363750e3076e3cac01d4864a3ec730f8321e9652b3b5174",
-    "references/prompt-injection.md": "0ed86aff9377ab94a36893e7a198255f3ca1452c51b5060d39cc73528c6c2ee5",
+    "references/prompt-injection.md": "8ac79cee1ad56240749964aba1b0ced17fae00d69c375a583f134f1eb5e02c84",
     "references/remediation-guide.md": "421f32cdf790f7aacd487e9cbfede55ea254b5eb2428cb20edaffd57758a1b70",
     "references/runtime-security.md": "a2ea754be9281e387f7fe11f2e15feb3d7b52cfcd2e106402847aee02f97b70f",
     "references/secrets-and-permissions.md": "9910658a806769311fa2d8ca4b96aa68e303c5f4fc10137c8ad48b532d1a4af4",
@@ -42,17 +52,17 @@
     "references/skill-plugin-security.md": "0cd1055e6e591a9ea3b10e32313fc1ac47261695cbe026c1c99e16e1c6d23117",
     "references/supply-chain-security.md": "5d759d0fe88f3b481cbff12440c55d2bd559109010f2c661425f5c2ced445b83",
     "references/threat-model.md": "5cc26499ab0f3218a4ff978e9a07241c3d40ff05b05cefbd70a1907e12279b87",
-    "rules/rule-catalog.json": "6aca35c803b4fff9f6c32bcd5828cd564e68741333f428cfa74bdd663d482bb2",
-    "rules/rule-metadata.json": "1608fb44f1b3fae397b71f2ce39b14aa6dd465811d16f2122ae0e40e462a1b47",
-    "rules/rule-severity.json": "27dba9fee80aa14762d70d1362992ab7502a5e5771713e2febcf309033900998",
-    "scripts/aipwn-guard.mjs": "1c650617dbb537bb0582f4d1305ebcf91c3c22cf57c17025b5df058072a6b38d",
-    "scripts/inspect-unicode.mjs": "606f9a7122204dd2073c3950bc51f96f6e7b663541ac1cf2afec4183afa317b8",
+    "rules/rule-catalog.json": "2d4216e0bb03c48a4da14e5661e5f5cc09d9224e7dbe89e927049da63d7aa604",
+    "rules/rule-metadata.json": "e8d4c4df20bece87af604f75aaf277e0e2acef2a5cbeb4f2615da4aabfc5d0ff",
+    "rules/rule-severity.json": "2916e632b9d69f488de37169aa90e7261903327f67857599caf00ab4cafd411c",
+    "scripts/aipwn-guard.mjs": "d37e78378c4770b7fdbf326cfe261fafb1334717d3beca2ce3bbbff07816b45e",
+    "scripts/inspect-unicode.mjs": "d92f0d04dd9554fd5278806de69aa768d4a3fdd4b31d288d2fc39bd2e5f0f0b2",
     "scripts/manage-skill.mjs": "2d542ba939269291aab01fde07c1cd8156bbea064b6079398b36479162e8c7bf",
     "scripts/scan-env.mjs": "f9a0fe02a079145dd790d7ab5dfa9c49f00db59493de2646dafabdbedcf9d89d",
     "scripts/scan-mcp.mjs": "d2874a8f092c4a7a9e411cdcf73ae8ab9cd923213ff2aff860daaf829bbefbe3",
     "scripts/scan-repo.mjs": "ca240d143a454fcb66a18b38b19f6b682064c994ea5d0507f8b103e632cf5d0d",
     "scripts/verify-report.mjs": "43627d0f186cb84de9f02629899bcfb3719837c4680e7aa24332de2c7fb270fd",
-    "SKILL.md": "ed4fdbe6f010b35737b8e800d862a6492a7e6de5bd27975653f39e1f50beebf8",
+    "SKILL.md": "ab576f5026000891faa1d24f729137cc24f9e06b9af3d73f8ce1ae80e645e854",
     "templates/security-checklist.md": "e96368cf380c7607e596c27ac2f0f817559c1039fd9ba5f10ff264d20276d29d",
     "templates/security-report.md": "ad5a81d82833b4a7d2422e73a4e4dd40f1b10f15d005977d3e148eaf11993f44"
   }

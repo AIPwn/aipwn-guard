@@ -10,17 +10,17 @@ const REPO_ROOT = resolve(HERE, "../..");
 const SKILL_ROOT = join(REPO_ROOT, "skills/aipwn-guard");
 const ENGINE = join(SKILL_ROOT, "scripts/aipwn-guard.mjs");
 
-test("exported rules JSON accurately declares 31 core detection rules + 3 IDE config checks = 34 total", () => {
+test("exported rules JSON accurately declares 31 core detection rules + 7 config/CI checks = 38 total", () => {
   const catalog = JSON.parse(readFileSync(join(SKILL_ROOT, "rules/rule-catalog.json"), "utf8"));
   const meta = JSON.parse(readFileSync(join(SKILL_ROOT, "rules/rule-metadata.json"), "utf8"));
   const sev = JSON.parse(readFileSync(join(SKILL_ROOT, "rules/rule-severity.json"), "utf8"));
 
   assert.equal(catalog.counts.coreDetectionRules, 31);
-  assert.equal(catalog.counts.ideConfigChecks, 3);
-  assert.equal(catalog.counts.totalChecks, 34);
-  assert.equal(catalog.rules.length, 34);
-  assert.equal(meta.totalChecks, 34);
-  assert.equal(Object.keys(sev.byRuleId).length, 34);
+  assert.equal(catalog.counts.ideConfigChecks, 7);
+  assert.equal(catalog.counts.totalChecks, 38);
+  assert.equal(catalog.rules.length, 38);
+  assert.equal(meta.totalChecks, 38);
+  assert.equal(Object.keys(sev.byRuleId).length, 38);
 });
 
 test("paired Skill examples pass malicious detection and benign/remediated clean checks", () => {

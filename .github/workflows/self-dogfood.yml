@@ -1,0 +1,28 @@
+name: Self-Dogfood Security Gate
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  dogfood:
+    name: Audit AIPwn/aipwn-guard Skills, Plugin Manifests & CI Workflows
+    runs-on: ubuntu-24.04
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Dogfood scan skills/, commands/, .claude-plugin/, and .github/workflows/
+        run: |
+          node skills/aipwn-guard/scripts/aipwn-guard.mjs scan skills --fail-on medium
+          node skills/aipwn-guard/scripts/aipwn-guard.mjs scan commands --fail-on medium
+          node skills/aipwn-guard/scripts/aipwn-guard.mjs scan .claude-plugin --fail-on medium
+          node skills/aipwn-guard/scripts/aipwn-guard.mjs scan . --target ci --fail-on medium

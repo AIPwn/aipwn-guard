@@ -11,7 +11,7 @@ inputs:
     required: false
     default: "."
   target:
-    description: "Surface filter: all, agent-config, mcp, skills, or secrets"
+    description: "Surface filter: all, agent-config, mcp, skills, ci, or secrets"
     required: false
     default: "all"
   fail-on:

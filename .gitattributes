@@ -1,14 +1,18 @@
 # Normalize line endings so shell, PowerShell, and Node scripts stay LF on every platform.
 * text=auto eol=lf
 
-*.sh   text eol=lf
-*.ps1  text eol=lf
-*.mjs  text eol=lf
-*.js   text eol=lf
-*.json text eol=lf
-*.md   text eol=lf
-*.yml  text eol=lf
-*.yaml text eol=lf
+*.sh         text eol=lf
+*.ps1        text eol=lf
+*.mjs        text eol=lf
+*.js         text eol=lf
+*.json       text eol=lf
+*.jsonc      text eol=lf
+*.md         text eol=lf
+*.txt        text eol=lf
+*.toml       text eol=lf
+*.yml        text eol=lf
+*.yaml       text eol=lf
+SHA256SUMS   text eol=lf
 
 *.svg  binary
 *.png  binary

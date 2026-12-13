@@ -1,0 +1,16 @@
+{
+  "$comment": "Optional Claude Code PreToolUse hook configuration. Copy into ~/.claude/settings.json (or run `node ~/.claude/skills/aipwn-guard/scripts/aipwn-guard.mjs install --claude-code`) ONLY if you want synchronous runtime evaluation on every tool call.",
+  "hooks": {
+    "PreToolUse": [
+      {
+        "matcher": "*",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "node \"$HOME/.claude/skills/aipwn-guard/scripts/aipwn-guard.mjs\" hook --claude-code"
+          }
+        ]
+      }
+    ]
+  }
+}

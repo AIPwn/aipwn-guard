@@ -3,7 +3,7 @@
   Install AIPwn Guard skill bundle on Windows (multi-harness).
 
 .DESCRIPTION
-  Installs 6 modular Agent Skills (+ bundled offline engine) and 5 Claude Code
+  Installs 10 modular Agent Skills (+ bundled offline engine) and 7 Claude Code
   slash commands with SHA-256 verification and non-destructive backups outside
   the skill loading path.
 
@@ -32,7 +32,7 @@ $RepoDir = Split-Path -Parent (Split-Path -Parent $MyInvocation.MyCommand.Path)
 $BundleName = "aipwn-guard"
 $ManifestDir = Join-Path $HomeDir ".aipwn-guard-manifests"
 $BackupRoot = Join-Path $HomeDir ".aipwn-guard-backups"
-$Timestamp = Get-Date -Format "yyyyMMdd-HHmmss"
+$Timestamp = "$(Get-Date -Format 'yyyyMMdd-HHmmss')-$([guid]::NewGuid().ToString().Substring(0,6))"
 
 function Verify-SourceChecksums {
   $SumsFile = Join-Path $RepoDir "skills/aipwn-guard/SHA256SUMS"

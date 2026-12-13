@@ -1,6 +1,6 @@
 {
   "schemaVersion": "1.0.0",
-  "rulesVersion": "det-rules-2026-12-13.2",
+  "rulesVersion": "det-rules-2026-12-13.3",
   "byRuleId": {
     "AIPWN-PI-001": {
       "legacyCode": "INSTRUCTION_OVERRIDE",
@@ -238,6 +238,34 @@
       "severity": "high",
       "confidence": "high",
       "category": "skills",
+      "channel": "stable"
+    },
+    "AIPWN-CFG-004": {
+      "legacyCode": "DEVCONTAINER_PRIVILEGED_OR_AUTORUN",
+      "severity": "high",
+      "confidence": "high",
+      "category": "agent-config",
+      "channel": "stable"
+    },
+    "AIPWN-CI-001": {
+      "legacyCode": "GHA_PULL_REQUEST_TARGET_CHECKOUT",
+      "severity": "critical",
+      "confidence": "high",
+      "category": "execution",
+      "channel": "stable"
+    },
+    "AIPWN-CI-002": {
+      "legacyCode": "GHA_UNTRUSTED_PROMPT_OR_SHELL_INJECTION",
+      "severity": "critical",
+      "confidence": "high",
+      "category": "prompt-injection",
+      "channel": "stable"
+    },
+    "AIPWN-CI-003": {
+      "legacyCode": "GHA_EXCESSIVE_AGENT_PERMISSIONS",
+      "severity": "high",
+      "confidence": "high",
+      "category": "permissions",
       "channel": "stable"
     }
   }

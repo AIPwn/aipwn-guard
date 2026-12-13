@@ -1,7 +1,7 @@
 {
   "name": "aipwn-guard",
-  "version": "0.5.0",
-  "description": "Defensive AI Agent Security Skill Bundle (MIT) — 6 modular auto-loading skills, 5 slash commands, and a zero-dependency offline deterministic scanner (31 core rules + 3 IDE checks = 34 total) for untrusted repos, MCP manifests, skills/hooks, hidden Unicode, local coding-agent environments, and remediation verification.",
+  "version": "0.7.0",
+  "description": "Defensive AI Agent Security Skill Bundle (MIT) — 10 modular auto-loading skills, 7 slash commands, and a zero-dependency offline deterministic scanner (31 core rules + 7 config/CI checks = 38 total) for untrusted repos, MCP/JSONC manifests, skills/hooks, devcontainers, GitHub Actions AI workflows, hidden Unicode, local coding-agent environments, and deterministic remediation.",
   "author": {
     "name": "AIPwn",
     "email": "hello@aipwn.org",
@@ -16,6 +16,7 @@
     "mcp",
     "prompt-injection",
     "coding-agent",
+    "github-actions",
     "static-analysis",
     "unicode"
   ]

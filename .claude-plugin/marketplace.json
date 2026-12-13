@@ -7,14 +7,14 @@
   },
   "metadata": {
     "description": "Independent AI Agent Security Lab — MIT-licensed defensive skill bundles and deterministic security scanners.",
-    "version": "0.5.0"
+    "version": "0.7.0"
   },
   "plugins": [
     {
       "name": "aipwn-guard",
       "source": "./",
-      "description": "6-skill defensive security bundle + 5 slash commands + offline deterministic engine (31 core rules + 3 IDE checks = 34 total, 0.0% FPR on Suite B): audit unfamiliar repos, MCP manifests, third-party skills/hooks, hidden Unicode, local agent environments, and post-fix remediations.",
-      "version": "0.5.0",
+      "description": "10-skill defensive security bundle + 7 slash commands + offline deterministic engine (31 core rules + 7 config/CI checks = 38 total, 0.0% FPR on Suite B): audit unfamiliar repos, JSONC MCP/devcontainer manifests, GitHub Actions AI workflows, third-party skills/hooks, hidden Unicode, local agent environments, git diffs, and post-fix remediations.",
+      "version": "0.7.0",
       "author": {
         "name": "AIPwn",
         "url": "https://aipwn.org"
@@ -28,6 +28,7 @@
         "ai-agent",
         "mcp-security",
         "prompt-injection",
+        "github-actions",
         "coding-agent",
         "static-analysis"
       ]

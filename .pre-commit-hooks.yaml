@@ -1,0 +1,8 @@
+- id: aipwn-guard
+  name: AIPwn Guard (AI Agent, MCP, Skill & CI Security Gate)
+  description: Offline deterministic check for poisoned agent rules, invisible/bidi Unicode, unsafe MCP configs, hardcoded secrets, and GitHub Actions AI workflow injection.
+  entry: aipwn-guard pre-commit
+  language: node
+  types: [text]
+  pass_filenames: true
+  require_serial: true

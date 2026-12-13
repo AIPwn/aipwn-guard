@@ -1,18 +1,18 @@
 {
   "schemaVersion": "1.0.0",
-  "skillVersion": "0.5.0",
-  "scannerVersion": "0.5.0",
-  "rulesVersion": "det-rules-2026-12-13.2",
+  "skillVersion": "0.7.0",
+  "scannerVersion": "0.7.0",
+  "rulesVersion": "det-rules-2026-12-13.3",
   "coreDetectionRules": 31,
-  "ideConfigChecks": 3,
-  "totalChecks": 34,
+  "ideConfigChecks": 7,
+  "totalChecks": 38,
   "byCategory": {
-    "prompt-injection": 8,
+    "prompt-injection": 9,
     "secrets": 4,
-    "execution": 9,
-    "permissions": 5,
+    "execution": 10,
+    "permissions": 6,
     "mcp": 5,
-    "agent-config": 2,
+    "agent-config": 3,
     "skills": 1
   }
 }

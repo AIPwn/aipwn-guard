@@ -11,9 +11,13 @@ permissions:
   contents: read
 
 jobs:
-  skill-tests:
-    name: Agent Skill Integrity & Workflow Tests
-    runs-on: ubuntu-24.04
+  cross-platform-tests:
+    name: Engine, Reproducible Build & Multi-Harness Tests (${{ matrix.os }})
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-24.04, macos-latest, windows-latest]
+    runs-on: ${{ matrix.os }}
     steps:
       - name: Checkout
         uses: actions/checkout@v4
@@ -23,11 +27,11 @@ jobs:
         with:
           node-version: 22
 
-      - name: Verify SHA256SUMS across all 24 core Skill files
-        run: (cd skills/aipwn-guard && sha256sum -c SHA256SUMS)
+      - name: Verify reproducible CLI, Action, rule exports & SHA256SUMS (build --check)
+        run: node scripts/build.mjs --check
 
-      - name: Run Skill bundle, multi-harness installer & workflow tests
-        run: node --test tests/*/*.test.mjs
+      - name: Run full engine, JSONC, CI-workflow, fixer, installer & skill test suite
+        run: node --test tests/engine-tests/*.test.mjs tests/regression-tests/*.test.mjs tests/skill-trigger-tests/*.test.mjs tests/workflow-tests/*.test.mjs
 
   action-e2e:
     name: GitHub Action End-to-End Self-Test
@@ -53,7 +57,7 @@ jobs:
         run: |
           test "${{ steps.benign.outputs.exit-code }}" = "0"
           test "${{ steps.benign.outputs.new-findings-count }}" = "0"
-          node -e 'const s = JSON.parse(require("fs").readFileSync("benign.sarif", "utf8")); if (s.version !== "2.1.0") process.exit(1);'
+          node -e 'const s = JSON.parse(require("fs").readFileSync("benign.sarif", "utf8")); if (s.version !== "2.1.0" || s.runs[0].tool.driver.rules.length !== 38) process.exit(1);'
 
       - name: 2. Malicious fixture detects Unicode, MCP, secret & 2-hop ref chain (fail-on=none to inspect)
         id: malicious_inspect

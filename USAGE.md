@@ -1,18 +1,22 @@
 # Usage Guide
 
-Concrete workflows for using **AIPwn Guard** (`v0.5.0`) via auto-loading Agent Skills, Claude Code slash commands, standalone offline CLI scripts, and GitHub Actions.
+Concrete workflows for using **AIPwn Guard** (`v0.7.0`, `38` deterministic checks) via auto-loading Agent Skills, Claude Code slash commands, standalone offline CLI scripts, local `pre-commit` hooks, and GitHub Actions.
 
 ---
 
 ## 1. Conversational Auto-Loading (All Harnesses)
 
-Once installed, simply describe what you are doing in plain English (or invoke `$aipwn-guard` in Codex):
+Once installed, describe what you are doing in plain English (or invoke `$aipwn-guard` in Codex):
 
 - **Before trusting a cloned repo**: `"Audit ./new-repo before I open it or run setup scripts."` → loads `guard-repo-audit`.
-- **Before enabling an MCP server**: `"Check this .mcp.json for tool poisoning, plaintext URLs, or leaked keys."` → loads `guard-mcp-audit`.
+- **Before enabling an MCP server**: `"Check this .mcp.json or opencode.jsonc for tool poisoning or leaked keys."` → loads `guard-mcp-audit`.
 - **Before installing a third-party Skill**: `"Review ./candidate-skill against the 10-point extension checklist."` → loads `guard-skill-review`.
-- **Auditing your own machine**: `"Audit my local Claude Code, Codex, and Cursor configs offline."` → loads `guard-env-audit`.
-- **Verifying a security fix**: `"Verify that our patch resolved all high-severity findings from /tmp/before.json."` → loads `guard-fix-verify`.
+- **Inspecting CI workflows**: `"Audit .github/workflows for AI prompt injection or pull_request_target risks."` → loads `guard-ci-workflow`.
+- **Inspecting devcontainers & supply chain**: `"Check .devcontainer/devcontainer.json and tasks.json before opening in VS Code."` → loads `guard-supply-chain`.
+- **Before committing changes**: `"Run a security diff check on my uncommitted changes."` → loads `guard-pr-diff`.
+- **Hardening & safe auto-fix**: `"Preview deterministic Unicode/secret fixes and set up a pre-commit gate."` → loads `guard-hardening`.
+- **Auditing your own machine**: `"Audit my local Claude Code, Codex, Cursor, and Antigravity configs offline."` → loads `guard-env-audit`.
+- **Verifying a security fix**: `"Verify that our patch resolved all findings from /tmp/before.json."` → loads `guard-fix-verify`.
 
 ---
 
@@ -21,9 +25,11 @@ Once installed, simply describe what you are doing in plain English (or invoke `
 | Command | Example |
 | --- | --- |
 | `/guard-audit` | `/guard-audit .` or `/guard-audit ./vendor-repo` |
+| `/guard-diff` | `/guard-diff`, `/guard-diff --staged`, or `/guard-diff --base origin/main` |
 | `/guard-mcp` | `/guard-mcp .` or `/guard-mcp .mcp.json` |
 | `/guard-env` | `/guard-env` |
-| `/guard-unicode` | `/guard-unicode .cursorrules` |
+| `/guard-unicode` | `/guard-unicode .cursorrules` or `/guard-unicode CLAUDE.md --strip` |
+| `/guard-harden` | `/guard-harden` |
 | `/guard-verify` | `/guard-verify --before /tmp/before.json .` |
 
 ---
@@ -33,24 +39,34 @@ Once installed, simply describe what you are doing in plain English (or invoke `
 Replace `<skill-dir>` with your installed path (e.g. `~/.claude/skills/aipwn-guard` or `~/.agents/skills/aipwn-guard`):
 
 ```bash
-# 1. Full repository audit (rules, MCP, skills, hooks, tasks.json & 2-hop doc links)
+# 1. Full repository audit (rules, JSONC MCP/devcontainer, skills, hooks, CI workflows & 2-hop doc links)
 node <skill-dir>/scripts/scan-repo.mjs .
 
-# 2. Local coding-agent environment audit (~/.claude, ~/.codex, ~/.agents/skills, ~/.cursor, Windsurf)
+# 2. Incremental Git diff audit (working tree, --staged, or --base origin/main)
+node <skill-dir>/scripts/aipwn-guard.mjs diff .
+node <skill-dir>/scripts/aipwn-guard.mjs diff . --staged
+
+# 3. GitHub Actions CI workflow audit only
+node <skill-dir>/scripts/aipwn-guard.mjs scan . --target ci
+
+# 4. Safe deterministic remediation (preview with --dry-run, apply with --write)
+node <skill-dir>/scripts/aipwn-guard.mjs fix . --dry-run
+node <skill-dir>/scripts/aipwn-guard.mjs fix . --write
+
+# 5. Local coding-agent environment audit (~/.claude, ~/.codex, ~/.agents, ~/.cursor, ~/.gemini, OpenCode, Windsurf)
 node <skill-dir>/scripts/scan-env.mjs
 
-# 3. MCP manifest audit only
-node <skill-dir>/scripts/scan-mcp.mjs .
-
-# 4. Invisible zero-width & bidi Unicode X-Ray
+# 6. Invisible zero-width & bidi Unicode X-Ray (and optional --strip)
 node <skill-dir>/scripts/inspect-unicode.mjs .cursorrules
+node <skill-dir>/scripts/inspect-unicode.mjs .cursorrules --strip
 
-# 5. Before / After remediation verification
+# 7. Before / After remediation verification
 node <skill-dir>/scripts/scan-repo.mjs . --format json --output /tmp/before.json
 # ... apply authorized fixes ...
 node <skill-dir>/scripts/verify-report.mjs --before /tmp/before.json .
 
-# 6. Scaffold .github/workflows/aipwn-security.yml pinned to AIPwn/aipwn-guard@v1
+# 8. Install local Git pre-commit hook or scaffold GitHub Actions workflow
+node <skill-dir>/scripts/aipwn-guard.mjs install --git-hook
 node <skill-dir>/scripts/aipwn-guard.mjs init-ci
 ```
 
@@ -60,7 +76,7 @@ node <skill-dir>/scripts/aipwn-guard.mjs init-ci
 | :---: | --- |
 | `0` | No new findings at or above `--fail-on` threshold (default: `high`). |
 | `1` | One or more new findings meet or exceed `--fail-on`. |
-| `2` | Invalid arguments, missing file, or configuration error. |
+| `2` | Invalid arguments, missing file, git error, or configuration error. |
 
 ---
 
@@ -71,7 +87,7 @@ node <skill-dir>/scripts/aipwn-guard.mjs init-ci
 | Input | Default | Description |
 | --- | --- | --- |
 | `path` | `"."` | Repository directory or single file to scan. |
-| `target` | `"all"` | Surface filter: `all`, `agent-config`, `mcp`, `skills`, or `secrets`. |
+| `target` | `"all"` | Surface filter: `all`, `agent-config`, `mcp`, `skills`, `ci`, or `secrets`. |
 | `fail-on` | `"high"` | Minimum severity of **new** findings that fails the job: `critical`, `high`, `medium`, `low`, `info`, or `none`. |
 | `changed-files-only` | `"false"` | Scan only files touched in the PR/commit plus 2-hop local ref chains (requires `fetch-depth: 0` or `2`). |
 | `changed-files` | `""` | Optional explicit newline/comma-separated changed file list. |
@@ -92,8 +108,8 @@ node <skill-dir>/scripts/aipwn-guard.mjs init-ci
 | `exit-code` | `0` pass, `1` findings >= `fail-on`, `2` runtime/config error. |
 | `findings-count` | Total findings detected (new + baseline + suppressed). |
 | `new-findings-count` | Count of new findings not covered by baseline or active suppressions. |
-| `files-scanned` | Number of agent/MCP/skill/hook files scanned. |
-| `rules-version` | Deterministic rule pack version (`det-rules-2026-12-13.2`). |
+| `files-scanned` | Number of agent/MCP/skill/hook/CI files scanned. |
+| `rules-version` | Deterministic rule pack version (`det-rules-2026-12-13.3`). |
 | `report-file` | Path to the generated report file. |
 | `sarif-file` | Path to the generated SARIF 2.1.0 file. |
 | `comment-posted` | `"true"` if a sticky PR comment was created or updated, else `"false"`. |

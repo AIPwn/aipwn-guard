@@ -3,10 +3,10 @@
 # install.sh — Install AIPwn Guard skill bundle (multi-harness)
 #
 # DEFAULT (no flags): installs into ~/.claude/ for Claude Code —
-#   - skills/*      -> ~/.claude/skills/      (6 modular skills + bundled engine)
-#   - commands/*.md -> ~/.claude/commands/    (5 native slash commands)
+#   - skills/*      -> ~/.claude/skills/      (10 modular skills + bundled engine)
+#   - commands/*.md -> ~/.claude/commands/    (7 native slash commands)
 #
-# MULTI-HARNESS FLAGS (copies all 6 modular skills + bundled engine):
+# MULTI-HARNESS FLAGS (copies all 10 modular skills + bundled engine):
 #   --claude       install skills + slash commands -> ~/.claude/
 #   --agents       install skills -> ~/.agents/skills/        (OpenAI Codex & OpenCode)
 #   --codex        alias for --agents
@@ -66,7 +66,7 @@ done
 
 MANIFEST_DIR="$TARGET_HOME/.aipwn-guard-manifests"
 BACKUP_ROOT="$TARGET_HOME/.aipwn-guard-backups"
-TIMESTAMP="$(date +%Y%m%d-%H%M%S)"
+TIMESTAMP="$(date +%Y%m%d-%H%M%S)-$$"
 
 verify_source_checksums() {
   local sums_dir="$REPO_DIR/skills/aipwn-guard"
