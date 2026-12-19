@@ -65,10 +65,16 @@ pwsh ./scripts/install.ps1 -All
 | **B — `npx skills add`** | ✅ | — | ✅ (`-a codex`, `-a cursor`, etc.) | ✅ |
 | **C — `install.sh` / `install.ps1`** | ✅ | ✅ (Claude Code) | ✅ (`--all` auto-detects all 5) | ✅ (checked pre-copy) |
 
-Restart your coding agent session and describe what you want in plain English — the matching skill loads automatically:
+Restart your coding agent session and start with this read-only first prompt (the matching skill loads automatically):
 
 ```text
-> I just cloned ./third-party-mcp-server. Audit it before I enable it or run anything.
+Review this repository's agent configuration and explain what needs attention. Don't change any files.
+```
+
+Expected read-only review flow:
+
+```text
+> Review this repository's agent configuration and explain what needs attention. Don't change any files.
 
   ⟳ loading skills: aipwn-guard, guard-repo-audit, guard-mcp-audit …
     → treating CLAUDE.md, .mcp.json, devcontainer.json, and linked docs as untrusted data

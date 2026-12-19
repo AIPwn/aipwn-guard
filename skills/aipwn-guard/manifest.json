@@ -63,7 +63,7 @@
     "scripts/scan-repo.mjs": "ca240d143a454fcb66a18b38b19f6b682064c994ea5d0507f8b103e632cf5d0d",
     "scripts/verify-report.mjs": "43627d0f186cb84de9f02629899bcfb3719837c4680e7aa24332de2c7fb270fd",
     "SKILL.md": "ab576f5026000891faa1d24f729137cc24f9e06b9af3d73f8ce1ae80e645e854",
-    "templates/security-checklist.md": "e96368cf380c7607e596c27ac2f0f817559c1039fd9ba5f10ff264d20276d29d",
+    "templates/security-checklist.md": "dfac0473ae5b46dcc48743833f55d3c55987d3c9b4a7039866ad305f18c31753",
     "templates/security-report.md": "ad5a81d82833b4a7d2422e73a4e4dd40f1b10f15d005977d3e148eaf11993f44"
   }
 }
